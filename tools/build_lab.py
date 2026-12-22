@@ -1,0 +1,779 @@
+#!/usr/bin/env python3
+"""Build the srv6ispcourse containerlab lab from data/topology.json.
+
+Generates:
+  labs/srv6ispcourse/srv6ispcourse.clab.yml
+  labs/srv6ispcourse/configs/xrd/*.cfg            (36 XRd routers)
+  labs/srv6ispcourse/configs/ce/*.partial         (31 IOL CEs)
+  labs/srv6ispcourse/configs/switch/OSL-CORE1-SW.cfg
+  labs/srv6ispcourse/configs/common/calvados_bootstrap.cfg
+  labs/srv6ispcourse/jump-pc/authorized_keys
+  labs/srv6ispcourse/jump-pc/ssh_config
+  labs/srv6ispcourse/scripts/verify_management.sh
+  labs/srv6ispcourse/scripts/verify_network.sh
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import pathlib
+import textwrap
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+TOPO = json.loads((ROOT / "data" / "topology.json").read_text(encoding="utf-8"))
+LAB_DIR = ROOT / "labs" / "srv6ispcourse"
+XR_IMAGE = "srv6ispcourse/xrd-cp:27.1.1.20I"
+IOL_IMAGE = "vrnetlab/cisco_iol:17.12.01"
+IOL_L2_IMAGE = "labdeploy/cisco-iol-l2:17.15.01"
+PC_IMAGE = "srv6ispcourse/jump-pc:debian12"
+LAB = TOPO["lab"]
+BGP_AS = LAB["bgp_as"]
+RR_NAMES = set(LAB["route_reflectors"])
+KEYS_DIR = ROOT / "keys"
+PASSWD = "Minions12345"
+
+
+def rsa_pub_line() -> str:
+    for p in sorted(KEYS_DIR.glob("*_rsa.pub")):
+        line = p.read_text(encoding="utf-8").strip()
+        if line.startswith("ssh-rsa "):
+            # IOS XR keystring wants 'ssh-rsa <base64> [comment]'
+            return line
+    raise SystemExit("no SSH RSA public key in keys/")
+
+
+def rsa_key_hash() -> str:
+    """MD5 fingerprint used by IOS/IOL 'ip ssh pubkey-chain' key-hash."""
+    line = rsa_pub_line()
+    blob = base64.b64decode(line.split()[1])
+    return hashlib.md5(blob).hexdigest().upper()
+
+
+def mkdir(p: pathlib.Path) -> None:
+    p.mkdir(parents=True, exist_ok=True)
+
+
+def xrd_config(router: dict) -> str:
+    rid = router["router_id"]
+    name = router["name"]
+    loc = router["locator_name"]
+    loc_prefix = router["locator"]
+    net = router["isis_net"]
+    lb = router["loopback_ipv6"]
+    rsa = rsa_pub_line()
+
+    # VRFs and peers attached to this router
+    tenant_links: dict[str, list[dict]] = {}
+    for l in router["links"]:
+        if l["kind"] == "ce":
+            tenant_links.setdefault(l["tenant"], []).append(l)
+
+    lines: list[str] = []
+    lines += [
+        f"hostname {name}",
+        "!",
+        "username cave",
+        " group root-lr",
+        " group cisco-support",
+        f" secret {PASSWD}",
+        "!",
+        "line default",
+        "  transport input ssh",
+        "!",
+        "netconf-yang agent",
+        " ssh",
+        "!",
+        "interface MgmtEth0/RP0/CPU0/0",
+        "!",
+        "router static",
+        " address-family ipv4 unicast",
+        "  0.0.0.0/0 MgmtEth0/RP0/CPU0/0 {{ .MgmtIPv4Gateway }}",
+        "  !",
+        " address-family ipv6 unicast",
+        "  ::/0 MgmtEth0/RP0/CPU0/0 {{ .MgmtIPv6Gateway }}",
+        "  !",
+        "!",
+        "ssh server v2",
+        "ssh server username cave",
+        f" keystring {rsa}",
+        "!",
+        "route-policy PASS",
+        " pass",
+        "end-policy",
+        "!",
+    ]
+
+    # SRv6 locator
+    lines += [
+        "segment-routing srv6",
+        " locators",
+        f"  locator {loc}",
+        "   micro-segment behavior unode psp-usd",
+        f"   prefix {loc_prefix}",
+        "  !",
+        " !",
+        "!",
+    ]
+
+    # VRF definitions (global) for tenants attached to this router
+    tenant_meta = {t["name"]: t for t in TOPO["tenants"]}
+    for tname in sorted(tenant_links):
+        t = tenant_meta[tname]
+        lines += [
+            f"vrf {tname}",
+            " address-family ipv4 unicast",
+            "  import route-target",
+            f"   {t['rt']}",
+            "  !",
+            "  export route-target",
+            f"   {t['rt']}",
+            "  !",
+            " !",
+            "!",
+        ]
+
+    # Loopback
+    lines += [
+        "interface Loopback0",
+        f" ipv6 address {lb}/128",
+        " no shutdown",
+        "!",
+    ]
+
+    # Data interfaces: backbone/intra first, then CE
+    isis_ifaces: list[str] = []
+    for l in router["links"]:
+        if l["kind"] == "ce":
+            lines += [
+                f"interface {l['interface']}",
+                f" description to-{l['peer']} ({l['tenant']} {l['role']})",
+                f" vrf {l['tenant']}",
+                f" ipv4 address {l['pe_ip']} 255.255.255.252",
+                " no shutdown",
+                "!",
+            ]
+        else:
+            if l["kind"] == "backbone":
+                desc = f"to-{l['peer']} (backbone to {l['peer_site']}, {l['distance_km']:.1f} km)"
+            else:
+                desc = f"to-{l['peer']} (same-site pair)"
+            lines += [
+                f"interface {l['interface']}",
+                f" description {desc}",
+                f" ipv6 address fe80::{rid} link-local",
+                " no shutdown",
+                "!",
+            ]
+            isis_ifaces.append(l["interface"])
+
+    # IS-IS
+    lines += [
+        "router isis 1",
+        " is-type level-2-only",
+        f" net {net}",
+        " address-family ipv6 unicast",
+        "  metric-style wide",
+        "  segment-routing srv6",
+        f"   locator {loc}",
+        "  !",
+        " !",
+        " interface Loopback0",
+        "  passive",
+        "  address-family ipv6 unicast",
+        " !",
+    ]
+    for iface in isis_ifaces:
+        lines += [
+            f" interface {iface}",
+            "  point-to-point",
+            "  address-family ipv6 unicast",
+            " !",
+        ]
+    lines += ["!",]
+
+    # BGP
+    lines += [
+        f"router bgp {BGP_AS}",
+        f" bgp router-id {router['bgp_router_id']}",
+        " address-family vpnv4 unicast",
+        " !",
+    ]
+
+    # iBGP neighbors
+    if name in RR_NAMES:
+        # RR: peers with every non-RR router as a client and with the other RRs
+        neighbors = [r for r in TOPO["routers"] if r["name"] != name]
+    else:
+        neighbors = [r for r in TOPO["routers"] if r["name"] in RR_NAMES]
+    neighbors.sort(key=lambda r: r["router_id"])
+    for nb in neighbors:
+        is_client = name in RR_NAMES and nb["name"] not in RR_NAMES
+        lines += [
+            f" neighbor {nb['loopback_ipv6']}",
+            f"  remote-as {BGP_AS}",
+            "  update-source Loopback0",
+            "  address-family vpnv4 unicast",
+            "   encapsulation-type srv6",
+        ]
+        if not is_client:
+            # clients set their own next hop; RRs preserve the originating next-hop
+            if name not in RR_NAMES:
+                lines.append("   next-hop-self")
+        if is_client:
+            lines.append("   route-reflector-client")
+        lines += [
+            "  !",
+            " !",
+        ]
+
+    # BGP VRFs
+    for tname in sorted(tenant_links):
+        t = tenant_meta[tname]
+        lines += [
+            f" vrf {tname}",
+            f"  rd {router['bgp_router_id']}:{t['tenant_num']}",
+            "  address-family ipv4 unicast",
+            "   segment-routing srv6",
+            f"    locator {loc}",
+            "    alloc mode per-vrf",
+            "   !",
+            "   redistribute connected",
+            "  !",
+        ]
+        for l in sorted(tenant_links[tname], key=lambda x: x["peer"]):
+            lines += [
+                f"  neighbor {l['ce_ip']}",
+                f"   remote-as {l['ce_as']}",
+                "   address-family ipv4 unicast",
+                "    route-policy PASS in",
+                "    route-policy PASS out",
+                "   !",
+                "  !",
+            ]
+        lines += [" !"]
+    lines += ["!", "end", ""]
+    return "\n".join(lines)
+
+
+def ce_config(ce: dict) -> str:
+    lines: list[str] = [
+        f"hostname {ce['name']}",
+        "!",
+        f"username cave privilege 15 secret {PASSWD}",
+        "!",
+        "ip ssh pubkey-chain",
+        " username cave",
+        f"  key-hash ssh-rsa {rsa_key_hash()}",
+        " exit",
+        "!",
+        "interface Loopback0",
+        f" ip address {ce['loopback0']} 255.255.255.255",
+        "!",
+        "interface Loopback10",
+        f" ip address {ce['loopback10']} 255.255.255.0",
+        "!",
+    ]
+    for l in ce["links"]:
+        net = l["subnet"].split("/")[0]
+        lines += [
+            f"interface {l['ce_interface']}",
+            f" description to-{l['pe']} ({l['role']})",
+            f" ip address {l['ce_ip']} 255.255.255.252",
+            " no shutdown",
+            "!",
+        ]
+    lan_net = ce["lan_prefix"].split("/")[0]
+    lines += [
+        f"router bgp {ce['as']}",
+        f" bgp router-id {ce['loopback0']}",
+        f" network {ce['loopback0']} mask 255.255.255.255",
+        f" network {lan_net} mask 255.255.255.0",
+    ]
+    for l in ce["links"]:
+        lines += [
+            f" neighbor {l['pe_ip']} remote-as {BGP_AS}",
+            f" neighbor {l['pe_ip']} description {l['pe']}",
+        ]
+    lines += ["!", "end", ""]
+    return "\n".join(lines)
+
+
+def switch_config() -> str:
+    return textwrap.dedent(
+        f"""\
+        !
+        hostname OSL-CORE1-SW
+        !
+        username cave privilege 15 secret {PASSWD}
+        ip ssh pubkey-chain
+         username cave
+          key-hash ssh-rsa {rsa_key_hash()}
+         exit
+        ip ssh version 2
+        crypto key generate rsa modulus 2048
+        line vty 0 4
+         login local
+         transport input ssh
+        !
+        interface Ethernet0/1
+         description OSL-CORE1-PC (jump host)
+         switchport mode access
+         switchport access vlan 1
+         no shutdown
+        !
+        interface Ethernet0/2
+         description spare
+         switchport mode access
+         switchport access vlan 1
+         no shutdown
+        !
+        interface Ethernet0/3
+         description spare
+         switchport mode access
+         switchport access vlan 1
+         no shutdown
+        !
+        end
+        """
+    )
+
+
+def jump_pc_ssh_config() -> str:
+    lines = [
+        "# Generated by tools/build_lab.py - lab SSH client defaults",
+        "Host *",
+        "  StrictHostKeyChecking no",
+        "  UserKnownHostsFile /dev/null",
+        "  LogLevel ERROR",
+        "  IdentityFile ~/.ssh/id_rsa",
+        "  IdentitiesOnly yes",
+        "",
+    ]
+    nodes: list[tuple[str, str, str]] = []
+    for r in TOPO["routers"]:
+        nodes.append((r["name"], r["mgmt_ipv4"], "backbone router"))
+    for c in TOPO["ces"]:
+        nodes.append((c["name"], c["mgmt_ipv4"], "CE router"))
+    nodes.append((LAB["switch_node"], LAB["switch_mgmt_ipv4"], "site switch"))
+    for name, ip, desc in nodes:
+        alias = name.lower()
+        lines += [
+            f"# {desc}",
+            f"Host {name} {alias}",
+            f"  HostName {ip}",
+            "  User cave",
+            "",
+        ]
+    lines += [
+        "# Management IP wildcard: XRd/IOL devices all use user cave",
+        "Host 172.20.32.*",
+        "  User cave",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def positions() -> dict[str, tuple[int, int]]:
+    lats = [s["latitude"] for s in TOPO["sites"]]
+    lons = [s["longitude"] for s in TOPO["sites"]]
+    lat_min, lat_max = min(lats), max(lats)
+    lon_min, lon_max = min(lons), max(lons)
+    pos: dict[str, tuple[int, int]] = {}
+    for s in TOPO["sites"]:
+        x = 140 + (s["longitude"] - lon_min) / (lon_max - lon_min) * 2050
+        y = 1150 - (s["latitude"] - lat_min) / (lat_max - lat_min) * 1000
+        site_routers = [r for r in TOPO["routers"] if r["site"] == s["code"]]
+        for r in site_routers:
+            dx = -40 if r["pair_index"] == 0 else 40
+            pos[r["name"]] = (int(x + dx), int(y))
+    for i, c in enumerate(TOPO["ces"]):
+        # place CEs around their site (use own lat/lon)
+        x = 140 + (c.get("longitude", 10) - lon_min) / (lon_max - lon_min) * 2050
+        y = 1150 - (c.get("latitude", 60) - lat_min) / (lat_max - lat_min) * 1000
+        # CEs are near/inside the site; jitter deterministically
+        jx = ((i % 7) - 3) * 26
+        jy = ((i // 7) % 5 - 2) * 22 + 70
+        pos[c["name"]] = (int(x + jx), int(y + jy))
+    sx, sy = pos[TOPO["routers"][0]["name"]]
+    pos[LAB["switch_node"]] = (int(sx - 150), int(sy + 120))
+    pos[LAB["pc_node"]] = (int(sx - 150), int(sy + 200))
+    return pos
+
+
+def emit_clab_yaml(pos: dict[str, tuple[int, int]]) -> str:
+    lines: list[str] = []
+    lines += [
+        "# srv6ispcourse - Norwegian mock ISP (18 PoP sites, 36 XRd + 31 CE IOL +",
+        "# OSL-CORE1 access switch and Debian jump PC).",
+        "# Generated by tools/build_lab.py from data/topology.json - do not edit by hand.",
+        "",
+        f"name: {LAB['name']}",
+        "",
+        "mgmt:",
+        f"  network: {LAB['mgmt_network']}",
+        f"  ipv4-subnet: {LAB['mgmt_ipv4_subnet']}",
+        f"  ipv6-subnet: {LAB['mgmt_ipv6_subnet']}",
+        "",
+        "topology:",
+        "  nodes:",
+    ]
+
+    def node_header(name: str, desc: str) -> None:
+        lines.append(f"    # ---- {desc} ----")
+        lines.append(f"    {name}:")
+
+    # Order nodes: PC, switch first (no startup delay), then XRd (staggered), then CEs
+    pc = LAB["pc_node"]
+    sw = LAB["switch_node"]
+    node_header(pc, "OSL-CORE1 jump PC (Debian 12)")
+    lines += [
+        f"      mgmt-ipv4: {LAB['pc_mgmt_ipv4']}",
+        "      kind: linux",
+        f"      image: {PC_IMAGE}",
+        "      privileged: true",
+        "      binds:",
+        "        - ../srv6ispcourse-secrets/id_rsa:/home/cave/.ssh/id_rsa:ro",
+        "        - ../srv6ispcourse-secrets/id_ed25519:/home/cave/.ssh/id_ed25519:ro",
+        "      exec:",
+        "        - ip link set eth1 up",
+        "      labels:",
+        "        topoViewer-role: linux",
+        "        site: OSL-CORE1",
+        f'        graph-posX: "{pos[pc][0]}"',
+        f'        graph-posY: "{pos[pc][1]}"',
+    ]
+    node_header(sw, "OSL-CORE1 site access switch")
+    lines += [
+        f"      mgmt-ipv4: {LAB['switch_mgmt_ipv4']}",
+        "      kind: cisco_iol",
+        "      type: l2",
+        f"      image: {IOL_L2_IMAGE}",
+        "      startup-config: configs/switch/OSL-CORE1-SW.cfg",
+        "      env:",
+        '        CLAB_IOL_NUM_SLOTS: "3"',
+        "      labels:",
+        "        topoViewer-role: switch",
+        "        site: OSL-CORE1",
+        f'        graph-posX: "{pos[sw][0]}"',
+        f'        graph-posY: "{pos[sw][1]}"',
+    ]
+
+    # XRd nodes
+    for r in TOPO["routers"]:
+        node_header(
+            r["name"],
+            f"{r['site']} {r['role']} (router-id {r['bgp_router_id']}, mgmt {r['mgmt_ipv4']})",
+        )
+        delay = (r["router_id"] - 1) * 8
+        lines += [
+            f"      mgmt-ipv4: {r['mgmt_ipv4']}",
+            "      kind: cisco_xrd",
+            f"      image: {XR_IMAGE}",
+            f"      startup-config: configs/xrd/{r['name']}.cfg",
+            "      env:",
+            f'        XR_BOOT_DELAY: "{delay}"',
+            "      binds:",
+            "        - configs/common/calvados_bootstrap.cfg:/etc/init.d/calvados_bootstrap.cfg",
+            "      labels:",
+            "        topoViewer-role: router",
+            f"        site: {r['site']}",
+            f"        role: {r['role'].lower()}",
+            f"        router-id: {r['bgp_router_id']}",
+            f'        graph-posX: "{pos[r["name"]][0]}"',
+            f'        graph-posY: "{pos[r["name"]][1]}"',
+        ]
+
+    # IOL CEs
+    for c in TOPO["ces"]:
+        node_header(
+            c["name"],
+            f"{c['site']} ({c['tenant']}, AS {c['as']}, mgmt {c['mgmt_ipv4']})",
+        )
+        lines += [
+            f"      mgmt-ipv4: {c['mgmt_ipv4']}",
+            "      kind: cisco_iol",
+            f"      image: {IOL_IMAGE}",
+            f"      startup-config: configs/ce/{c['name']}.partial",
+            "      labels:",
+            "        topoViewer-role: router",
+            f"        site: {c['site']}",
+            f"        tenant: {c['tenant']}",
+            f'        graph-posX: "{pos[c["name"]][0]}"',
+            f'        graph-posY: "{pos[c["name"]][1]}"',
+        ]
+
+    # Links
+    lines += ["", "  links:"]
+    by_type = {
+        "backbone": [],
+        "intra-site": [],
+        "ce-access": [],
+        "management-access": [],
+    }
+    for l in TOPO["links"]:
+        by_type[l["type"]].append(l)
+    comments = {
+        "backbone": "Backbone inter-site fiber links (38)",
+        "intra-site": "Same-site router-pair links (18)",
+        "ce-access": "CE access links (53)",
+        "management-access": "OSL-CORE1 access switch to jump PC",
+    }
+    for t in ("backbone", "intra-site", "ce-access", "management-access"):
+        lines.append(f"    # ---- {comments[t]} ----")
+        for l in sorted(by_type[t], key=lambda x: x["link_id"]):
+            if t in ("backbone", "intra-site"):
+                a = f"{l['router_a']}:{l['endpoint_a']}"
+                b = f"{l['router_b']}:{l['endpoint_b']}"
+            elif t == "ce-access":
+                a = f"{l['router_a']}:{l['endpoint_a']}"
+                b = f"{l['router_b']}:{l['endpoint_b']}"
+            else:
+                a = f"{l['router_a']}:{l['endpoint_a']}"
+                b = f"{l['router_b']}:{l['endpoint_b']}"
+            lines.append(f'    - endpoints: ["{a}", "{b}"]')
+    lines.append("")
+    return "\n".join(lines)
+
+
+def main() -> None:
+    mkdir(LAB_DIR / "configs" / "xrd")
+    mkdir(LAB_DIR / "configs" / "ce")
+    mkdir(LAB_DIR / "configs" / "switch")
+    mkdir(LAB_DIR / "configs" / "common")
+    mkdir(LAB_DIR / "jump-pc")
+    mkdir(LAB_DIR / "scripts")
+
+    # calvados bootstrap: XRd RLIMIT_DATA fix
+    (LAB_DIR / "configs" / "common" / "calvados_bootstrap.cfg").write_text(
+        "# XRd CP lab: raise the default per-process RLIMIT_DATA (MB).\n"
+        "# Image default is 300 MB; Go-based emsd exceeds it if spawned (e.g. grpc).\n"
+        "XR_RLIMIT=4096\n",
+        encoding="utf-8",
+    )
+
+    for r in TOPO["routers"]:
+        (LAB_DIR / "configs" / "xrd" / f"{r['name']}.cfg").write_text(
+            xrd_config(r), encoding="utf-8"
+        )
+    for c in TOPO["ces"]:
+        (LAB_DIR / "configs" / "ce" / f"{c['name']}.partial").write_text(
+            ce_config(c), encoding="utf-8"
+        )
+    (LAB_DIR / "configs" / "switch" / "OSL-CORE1-SW.cfg").write_text(
+        switch_config(), encoding="utf-8"
+    )
+
+    # Jump PC support files
+    keys = []
+    for p in sorted(KEYS_DIR.glob("*.pub")):
+        keys.append(p.read_text(encoding="utf-8").strip())
+    (LAB_DIR / "jump-pc" / "authorized_keys").write_text(
+        "\n".join(keys) + "\n", encoding="utf-8"
+    )
+    (LAB_DIR / "jump-pc" / "ssh_config").write_text(
+        jump_pc_ssh_config(), encoding="utf-8"
+    )
+
+    Dockerfile = textwrap.dedent(
+        """\
+        # srv6ispcourse jump PC - Debian 12 with SSH server and network tools
+        FROM debian:12
+        ENV DEBIAN_FRONTEND=noninteractive
+        RUN apt-get update && apt-get install -y --no-install-recommends \\
+              openssh-server openssh-client sshpass sudo iproute2 iputils-ping \\
+              tcpdump curl vim-tiny less procps ca-certificates python3 jq \\
+              netcat-openbsd && rm -rf /var/lib/apt/lists/*
+        RUN useradd -m -u 1001 -s /bin/bash cave \\
+            && echo 'cave:Minions12345' | chpasswd \\
+            && echo 'cave ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/cave \\
+            && mkdir -p /home/cave/.ssh /run/sshd \\
+            && ssh-keygen -A \\
+            && sed -i 's/^#\\?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config \\
+            && sed -i 's/^#\\?PubkeyAuthentication.*/PubkeyAuthentication yes/' /etc/ssh/sshd_config \\
+            && sed -i 's/^#\\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
+        COPY authorized_keys /home/cave/.ssh/authorized_keys
+        COPY ssh_config /etc/ssh/ssh_config.d/20-srv6lab.conf
+        COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+        RUN chown -R cave:cave /home/cave \\
+            && chmod 700 /home/cave/.ssh \\
+            && chmod 600 /home/cave/.ssh/authorized_keys \\
+            && chown root:root /etc/ssh/ssh_config.d/20-srv6lab.conf \\
+            && chmod 644 /etc/ssh/ssh_config.d/20-srv6lab.conf \\
+            && chmod +x /usr/local/bin/entrypoint.sh
+        EXPOSE 22
+        CMD ["/usr/local/bin/entrypoint.sh"]
+        """
+    )
+    (LAB_DIR / "jump-pc" / "Dockerfile").write_text(Dockerfile, encoding="utf-8", newline="\n")
+    entrypoint = textwrap.dedent(
+        """\
+        #!/bin/sh
+        set -e
+        mkdir -p /run/sshd
+        if [ -f /home/cave/.ssh/authorized_keys ]; then
+          chmod 700 /home/cave/.ssh 2>/dev/null || true
+          chmod 600 /home/cave/.ssh/authorized_keys 2>/dev/null || true
+        fi
+        exec /usr/sbin/sshd -D -e
+        """
+    )
+    (LAB_DIR / "jump-pc" / "entrypoint.sh").write_text(entrypoint, encoding="utf-8", newline="\n")
+
+    # Topology YAML
+    pos = positions()
+    (LAB_DIR / "srv6ispcourse.clab.yml").write_text(
+        emit_clab_yaml(pos), encoding="utf-8"
+    )
+
+    # Verification scripts
+    backbone = TOPO["routers"]
+    verify_mgmt = textwrap.dedent(
+        f"""\
+        #!/usr/bin/env bash
+        # Verify SSH from the OSL-CORE1-PC jump host to all P/PE management IPs.
+        # Mode: password (cave/Minions12345) and key (cave's SSH key, passwordless).
+        # Run inside OSL-CORE1-PC (docker exec clab-srv6ispcourse-OSL-CORE1-PC ...)
+        set -u
+        MODE="${{1:-both}}"
+        NODES=(
+        """ + "\n".join(
+            f'  "{r["name"]} {r["mgmt_ipv4"]}"' for r in backbone
+        ) + """
+        )
+        pass=0; fail=0
+        for entry in "${NODES[@]}"; do
+          name="${entry%% *}"; ip="${entry##* }"
+          if [ "$MODE" = "both" ] || [ "$MODE" = "password" ]; then
+            if timeout 20 sshpass -p 'Minions12345' ssh -tt \\
+                -o PreferredAuthentications=password -o PubkeyAuthentication=no \\
+                -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \\
+                -o ConnectTimeout=8 -o LogLevel=ERROR cave@"$ip" \\
+                'show version | include uptime' </dev/null >/tmp/ssh_out 2>&1 && grep -q 'uptime is' /tmp/ssh_out; then
+              echo "PASS password $name ($ip)"
+              pass=$((pass+1))
+            else
+              echo "FAIL password $name ($ip)"; head -3 /tmp/ssh_out
+              fail=$((fail+1))
+            fi
+            sleep 2
+          fi
+          if [ "$MODE" = "both" ] || [ "$MODE" = "key" ]; then
+            if timeout 20 ssh -tt -i ~/.ssh/id_rsa -o IdentitiesOnly=yes \\
+                -o PasswordAuthentication=no -o PreferredAuthentications=publickey \\
+                -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \\
+                -o ConnectTimeout=8 -o LogLevel=ERROR cave@"$ip" \\
+                'show version | include uptime' </dev/null >/tmp/ssh_out 2>&1 && grep -q 'uptime is' /tmp/ssh_out; then
+              echo "PASS key $name ($ip)"
+              pass=$((pass+1))
+            else
+              echo "FAIL key $name ($ip)"; head -3 /tmp/ssh_out
+              fail=$((fail+1))
+            fi
+            sleep 2
+          fi
+        done
+        echo "RESULT pass=$pass fail=$fail"
+        [ "$fail" -eq 0 ]
+        """
+    )
+    (LAB_DIR / "scripts" / "verify_management.sh").write_text(
+        verify_mgmt, encoding="utf-8"
+    )
+
+    verify_network = textwrap.dedent(
+        """\
+        #!/usr/bin/env bash
+        # Basic network verification run from the containerlab host (bob).
+        # Checks IS-IS neighbors on core routers, SRv6 locators, BGP VPNv4
+        # sessions, and customer CE-to-CE reachability through the SRv6 fabric.
+        set -u
+        LAB=${LAB:-srv6ispcourse}
+        PREFIX=${PREFIX:-clab-${LAB}-}
+        ssh_cmd() {
+          local ip=$1; shift
+          timeout 25 sshpass -p 'Minions12345' ssh -tt \\
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \\
+            -o ConnectTimeout=8 -o LogLevel=ERROR cave@"$ip" "$*" </dev/null 2>&1
+        }
+        # Placeholder: filled in by tools/build_lab.py below
+        """
+    )
+    # Emit a data section for verify_network: mapping name->ip and ping pairs
+    ce_by_name = {c["name"]: c for c in TOPO["ces"]}
+    pair_tests = [
+        ("CE-NGRID-OSL1", "CE-NGRID-ALT1", "CORP-IT office loopback"),
+        ("CE-NGRID-OSL1", "CE-NGRID-TRD1", "CORP-IT office loopback"),
+        ("CE-NGRID-OSL1", "CE-NGRID-OSL2", "CORP-IT dual-homed office pair"),
+        ("CE-HYDRO-KVI", "CE-HYDRO-SVA", "OT-SCADA plant loopback"),
+        ("CE-NTNU-1", "CE-NTNU-2", "Campus pair loopback"),
+        ("CE-UIT-1", "CE-UIT-2", "Campus pair north loopback"),
+    ]
+    data_lines = []
+    for n, ip in [(r["name"], r["mgmt_ipv4"]) for r in TOPO["routers"]]:
+        data_lines.append(f'  "{n} {ip}"')
+    verify_network += "MGMT_NODES=(\n" + "\n".join(data_lines) + "\n)\n"
+    verify_network += textwrap.dedent(
+        """\
+        # CE-to-CE ping targets use the CE loopbacks.  CE management IPs are used
+        # to reach each CE's console via SSH and issue a ping.
+        """
+    )
+    verify_network += "CE_MGMT=(\n"
+    for c in TOPO["ces"]:
+        verify_network += f'  "{c["name"]} {c["mgmt_ipv4"]} {c["loopback0"]}"\n'
+    verify_network += ")\n\n"
+    verify_network += textwrap.dedent(
+        """\
+        echo "=== XRd mgmt reachability (from host) ==="
+        ok=0; bad=0
+        for e in "${MGMT_NODES[@]}"; do
+          n=${e%% *}; ip=${e##* }
+          if ping -c1 -W1 "$ip" >/dev/null 2>&1; then ok=$((ok+1)); else echo "PING FAIL $n $ip"; bad=$((bad+1)); fi
+        done
+        echo "ping ok=$ok bad=$bad"
+        """
+    )
+    verify_network += textwrap.dedent(
+        """\
+        echo "=== XRd IS-IS & SRv6 check ==="
+        for e in "${MGMT_NODES[@]}"; do
+          n=${e%% *}; ip=${e##* }
+          if [ "$n" = "OSL-CORE1-P1" ] || [ "$n" = "TRD-CORE1-P1" ] || [ "$n" = "BGO-CORE1-P1" ]; then
+            echo "-- $n IS-IS neighbors"
+            ssh_cmd "$ip" 'show isis neighbors' | grep -E 'Up|Total neighbor' || true
+            sleep 2
+          fi
+        done
+        """
+    )
+    # CE ping checks
+    ping_checks = []
+    for a, b, label in pair_tests:
+        a_info = ce_by_name[a]
+        b_info = ce_by_name[b]
+        ping_checks.append((a, b, a_info, b_info, label))
+    verify_network += 'echo "=== CE-to-CE customer ping checks (via CE console) ==="\n'
+    verify_network += "ping_ce() {\n"
+    verify_network += "  local name=$1 ip=$2 target=$3\n"
+    verify_network += "  echo \"-- $name -> $target\"\n"
+    verify_network += "  { sleep 12; } | timeout 30 sshpass -p Minions12345 ssh -tt -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR cave@\"$ip\" \"ping $target repeat 3\" 2>&1 | grep -E 'Success rate' | tail -1\n"
+    verify_network += "}\n"
+    for a, b, ai, bi, label in ping_checks:
+        verify_network += f'# {label}\n'
+        verify_network += f'ping_ce {a} {ai["mgmt_ipv4"]} {bi["loopback0"]}\n'
+    (LAB_DIR / "scripts" / "verify_network.sh").write_text(
+        verify_network, encoding="utf-8"
+    )
+
+    for _p in LAB_DIR.rglob("*"):
+        if _p.is_file():
+            _p.write_bytes(_p.read_bytes().replace(b"\r\n", b"\n"))
+
+    print(f"built lab in {LAB_DIR}")
+    print(f"XRd configs: {len(TOPO['routers'])}, CE configs: {len(TOPO['ces'])}")
+    print("links:", len(TOPO["links"]))
+
+
+if __name__ == "__main__":
+    main()

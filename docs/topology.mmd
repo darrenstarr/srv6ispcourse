@@ -1,0 +1,57 @@
+flowchart LR
+  OSL_CORE1["OSL-CORE1"]
+  OSL_CORE2["OSL-CORE2"]
+  KRS_CORE1["KRS-CORE1"]
+  SVG_CORE1["SVG-CORE1"]
+  BGO_CORE1["BGO-CORE1"]
+  TRD_CORE1["TRD-CORE1"]
+  OSL_PE1["OSL-PE1"]
+  OSL_PE2["OSL-PE2"]
+  OSL_PE3["OSL-PE3"]
+  HAM_PE1["HAM-PE1"]
+  RJU_PE1["RJU-PE1"]
+  BGO_PE1["BGO-PE1"]
+  AES_PE1["AES-PE1"]
+  NAM_PE1["NAM-PE1"]
+  MQN_PE1["MQN-PE1"]
+  GLO_PE1["GLO-PE1"]
+  BOO_PE1["BOO-PE1"]
+  TOS_PE1["TOS-PE1"]
+  OSL_CORE1 ---|"5 km"| OSL_CORE2
+  BGO_CORE1 ---|"6 km"| BGO_PE1
+  OSL_CORE1 ---|"13 km"| OSL_PE1
+  OSL_CORE2 ---|"15 km"| OSL_PE3
+  OSL_PE1 ---|"16 km"| OSL_PE2
+  OSL_CORE2 ---|"17 km"| OSL_PE1
+  OSL_CORE1 ---|"18 km"| OSL_PE3
+  OSL_PE2 ---|"22 km"| OSL_PE3
+  OSL_CORE1 ---|"25 km"| OSL_PE2
+  GLO_PE1 ---|"57 km"| MQN_PE1
+  BOO_PE1 ---|"59 km"| GLO_PE1
+  HAM_PE1 ---|"100 km"| OSL_CORE2
+  HAM_PE1 ---|"102 km"| OSL_PE3
+  HAM_PE1 ---|"103 km"| OSL_CORE1
+  BOO_PE1 ---|"110 km"| MQN_PE1
+  OSL_PE1 ---|"123 km"| RJU_PE1
+  OSL_CORE1 ---|"125 km"| RJU_PE1
+  KRS_CORE1 ---|"129 km"| SVG_CORE1
+  OSL_CORE2 ---|"129 km"| RJU_PE1
+  BGO_PE1 ---|"158 km"| SVG_CORE1
+  MQN_PE1 ---|"160 km"| NAM_PE1
+  BGO_CORE1 ---|"163 km"| SVG_CORE1
+  KRS_CORE1 ---|"185 km"| RJU_PE1
+  BGO_PE1 ---|"188 km"| RJU_PE1
+  BGO_CORE1 ---|"189 km"| RJU_PE1
+  GLO_PE1 ---|"213 km"| NAM_PE1
+  NAM_PE1 ---|"214 km"| TRD_CORE1
+  AES_PE1 ---|"236 km"| TRD_CORE1
+  AES_PE1 ---|"236 km"| BGO_CORE1
+  KRS_CORE1 ---|"240 km"| OSL_PE1
+  AES_PE1 ---|"242 km"| BGO_PE1
+  BOO_PE1 ---|"270 km"| NAM_PE1
+  HAM_PE1 ---|"291 km"| TRD_CORE1
+  BOO_PE1 ---|"321 km"| TOS_PE1
+  MQN_PE1 ---|"366 km"| TRD_CORE1
+  GLO_PE1 ---|"380 km"| TOS_PE1
+  MQN_PE1 ---|"425 km"| TOS_PE1
+  AES_PE1 ---|"436 km"| NAM_PE1

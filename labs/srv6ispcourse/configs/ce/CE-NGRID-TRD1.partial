@@ -1,0 +1,35 @@
+hostname CE-NGRID-TRD1
+!
+username cave privilege 15 secret Minions12345
+!
+ip ssh pubkey-chain
+ username cave
+  key-hash ssh-rsa 441AEA5EF8C5C0788166D39205F38EB6
+ exit
+!
+interface Loopback0
+ ip address 10.10.0.3 255.255.255.255
+!
+interface Loopback10
+ ip address 10.10.20.3 255.255.255.0
+!
+interface Ethernet0/1
+ description to-TRD-CORE1-P1 (primary)
+ ip address 10.255.3.1 255.255.255.252
+ no shutdown
+!
+interface Ethernet0/2
+ description to-TRD-CORE1-P2 (secondary)
+ ip address 10.255.3.5 255.255.255.252
+ no shutdown
+!
+router bgp 65121
+ bgp router-id 10.10.0.3
+ network 10.10.0.3 mask 255.255.255.255
+ network 10.10.20.0 mask 255.255.255.0
+ neighbor 10.255.3.2 remote-as 65000
+ neighbor 10.255.3.2 description TRD-CORE1-P1
+ neighbor 10.255.3.6 remote-as 65000
+ neighbor 10.255.3.6 description TRD-CORE1-P2
+!
+end

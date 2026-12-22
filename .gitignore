@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+*.tgz
+# Never commit private keys or secrets
+secrets/
+*.pem
+id_rsa
+id_ed25519

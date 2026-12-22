@@ -1,0 +1,163 @@
+# Deployment and Operations
+
+All deployment of the course lab happens on the lab host `cave@10.2.0.3` ("bob")
+through the local clab-api at `https://127.0.0.1:8090`, so the lab appears in the
+containerlab web UI. Do not use raw `containerlab` lifecycle commands for the
+production/course lab except for read-only validation or emergency cleanup.
+
+## 1. Build lab files locally
+
+From the repo root on Windows (Python 3 with PyYAML):
+
+```powershell
+python tools/parse_sites.py
+python tools/design_topology.py
+python tools/build_lab.py
+python tools/gen_docs.py
+```
+
+This regenerates all files under `data/`, `docs/topology.md`, `docs/addressing.md`,
+`docs/management.md` and `labs/srv6ispcourse/`. Generated files are LF-normalized.
+
+## 2. Sync lab directory to bob
+
+Create a tarball of `labs/srv6ispcourse` and extract it to
+`/home/cave/.clab/srv6ispcourse` on bob. Do not delete the directory while a lab is
+running (containers may hold root-owned files there).
+
+```powershell
+tar -czf "$env:TEMP\srv6ispcourse-lab.tgz" -C labs\srv6ispcourse .
+scp "$env:TEMP\srv6ispcourse-lab.tgz" cave@10.2.0.3:/tmp/
+ssh cave@10.2.0.3 "tar -xzf /tmp/srv6ispcourse-lab.tgz -C /home/cave/.clab/srv6ispcourse && rm /tmp/srv6ispcourse-lab.tgz"
+```
+
+Host-only secrets directory (never in Git): `/home/cave/.clab/srv6ispcourse-secrets/`
+owned by `cave` (uid 1001), mode 700, containing:
+
+- `id_rsa` (mode 600) — private key matching `keys/darren-workvm_rsa.pub`
+- `id_ed25519` (mode 600) — private key matching `keys/darren-erzascarlet_ed25519.pub`
+- `authorized_keys` (mode 600) — public keys allowed to log into the jump PC
+
+The lab YAML bind-mounts `../srv6ispcourse-secrets/id_rsa` and `id_ed25519` into the
+jump PC at `/home/cave/.ssh/` read-only.
+
+## 3. Build local images on bob
+
+The lab uses two locally built images (public base images are already present on bob):
+
+```bash
+# staggered XRd wrapper (adds XR_BOOT_DELAY before /usr/local/sbin/init)
+cd /home/cave/.clab/srv6ispcourse/xrd-wrapper
+docker build -t srv6ispcourse/xrd-cp:27.1.1.20I .
+
+# Debian 12 jump PC
+cd /home/cave/.clab/srv6ispcourse/jump-pc
+docker build -t srv6ispcourse/jump-pc:debian12 .
+```
+
+## 4. Validate topology (optional, read-only)
+
+```bash
+cd /home/cave/.clab/srv6ispcourse
+containerlab validate -t srv6ispcourse.clab.yml
+# Topology is valid name=srv6ispcourse nodes=69 links=110
+```
+
+## 5. Deploy via clab-api
+
+```bash
+T=$(curl -sk -X POST https://127.0.0.1:8090/login \
+      -H "Content-Type: application/json" \
+      --data-binary '{"username":"cave","password":"Minions12345"}' \
+    | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
+
+curl -sk -X POST \
+  "https://127.0.0.1:8090/api/v1/labs/srv6ispcourse/deploy?path=srv6ispcourse%2Fsrv6ispcourse.clab.yml&includeLogs=true&timeout=5m" \
+  -H "Authorization: Bearer $T" -H "Content-Type: application/json" \
+  --data-binary '{}'
+```
+
+Because the XRd wrapper sleeps before starting XR, all 69 containers and 110 links
+are created quickly (~20 s) without a CPU boot storm. The XRd nodes then start in
+staggered order (`XR_BOOT_DELAY = 8 s × (router-id − 1)`, last starts ~280 s after
+deploy). **Wait ~6 minutes** before expecting all P/PE management IPs and routing
+to be up.
+
+Check progress:
+
+```bash
+docker ps --filter label=containerlab=srv6ispcourse --format '{{.Names}} {{.Status}}' | grep -vc ' Up '
+for ip in $(seq 11 22) $(seq 31 54); do ping -c1 -W1 172.20.32.$ip >/dev/null || echo "down: $ip"; done
+```
+
+`172.20.32.11` (OSL-CORE1-P1) is first to boot; `172.20.32.54` (TOS-PE1-2) last.
+
+## 6. Destroy / redeploy
+
+Always destroy and deploy cleanly; avoid `reconfigure=true` on a large lab (it
+removes containers and can fail on Docker IPAM reservations).
+
+```bash
+curl -sk -X DELETE "https://127.0.0.1:8090/api/v1/labs/srv6ispcourse?cleanup=true" \
+  -H "Authorization: Bearer $T" --max-time 350
+```
+
+Destroy takes ~45 s. Sometimes cleanup verification reports containers left in
+`Created` state; in that case:
+
+```bash
+docker rm -f $(docker ps -aq --filter label=containerlab=srv6ispcourse)
+docker network rm clab-srv6ispcourse 2>/dev/null || true
+sudo rm -rf /home/cave/.clab/srv6ispcourse/clab-srv6ispcourse
+```
+
+Then redeploy as in step 5.
+
+## 7. Verification
+
+From the jump PC (runs as `cave`, uses mounted private key):
+
+```bash
+docker exec -i -u cave clab-srv6ispcourse-OSL-CORE1-PC bash -s \
+  < /home/cave/.clab/srv6ispcourse/scripts/verify_management.sh
+```
+
+Expect `RESULT pass=72 fail=0`.
+
+Basic network checks:
+
+```bash
+bash /home/cave/.clab/srv6ispcourse/scripts/verify_network.sh
+```
+
+or targeted CLI checks (XRd SSH user `cave` password `Minions12345`):
+
+```bash
+sshpass -p Minions12345 ssh -tt -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+  cave@172.20.32.11 'show isis neighbors'
+sshpass -p Minions12345 ssh -tt -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+  cave@172.20.32.11 'show bgp vpnv4 unicast summary'
+```
+
+CE SSH commands: keep stdin open for full output, e.g.
+`{ sleep 12; } | sshpass -p Minions12345 ssh -tt ... cave@172.20.32.119 "ping 10.10.0.8 repeat 3"`.
+
+## 8. Troubleshooting notes
+
+- **clab-api login hangs** while a deploy is running: the server can be blocked by
+  a long deploy. Wait, or restart container `clab-api` (running lab containers are
+  unaffected). If a deploy curl times out, the request context cancels and leaves a
+  partial lab — clean up (step 6) and redeploy.
+- **XRd crash loops / `emsd` errors**: make sure `configs/common/calvados_bootstrap.cfg`
+  is bound (`XR_RLIMIT=4096`), and never add a `grpc` config block.
+- **Jump PC SSH says `Bad owner or permissions on /etc/ssh/ssh_config.d/20-srv6lab.conf`**:
+  file must be root-owned mode 644 (Dockerfile sets this; rebuild jump-pc image if
+  the file was changed).
+- **IOL SSH session closes immediately**: IOL closes when stdin hits EOF; keep input
+  open or use `-o` options and a `sleep` pipe. IOL self-restarts once ~20 s after first
+  boot; wait before testing.
+- **`docker logs clab-api`** shows containerlab deploy output; `docker logs
+  clab-srv6ispcourse-<node>` shows XR/IOL console logs.
+- **Host sysctls** on bob: `/etc/sysctl.d/99-clab-xrd.conf`,
+  `/etc/sysctl.d/99-clab-inotify.conf` are needed for XRd; keep them on any host
+  that runs this lab.

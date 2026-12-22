@@ -1,0 +1,35 @@
+hostname CE-GJOVIK-1
+!
+username cave privilege 15 secret Minions12345
+!
+ip ssh pubkey-chain
+ username cave
+  key-hash ssh-rsa 441AEA5EF8C5C0788166D39205F38EB6
+ exit
+!
+interface Loopback0
+ ip address 10.10.0.1 255.255.255.255
+!
+interface Loopback10
+ ip address 10.10.10.1 255.255.255.0
+!
+interface Ethernet0/1
+ description to-HAM-PE1-1 (primary)
+ ip address 10.255.1.1 255.255.255.252
+ no shutdown
+!
+interface Ethernet0/2
+ description to-OSL-PE3-1 (secondary)
+ ip address 10.255.1.5 255.255.255.252
+ no shutdown
+!
+router bgp 65115
+ bgp router-id 10.10.0.1
+ network 10.10.0.1 mask 255.255.255.255
+ network 10.10.10.0 mask 255.255.255.0
+ neighbor 10.255.1.2 remote-as 65000
+ neighbor 10.255.1.2 description HAM-PE1-1
+ neighbor 10.255.1.6 remote-as 65000
+ neighbor 10.255.1.6 description OSL-PE3-1
+!
+end

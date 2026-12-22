@@ -1,0 +1,111 @@
+link_id,type,site_a,router_a,interface_a,site_b,router_b,interface_b,distance_km,fiber_km,oneway_ms,selection
+BB-AES-PE1--BGO-CORE1,backbone,AES-PE1,AES-PE1-2,GigabitEthernet0/0/0/0,BGO-CORE1,BGO-CORE1-P2,GigabitEthernet0/0/0/0,236.5,319.3,1.596,kNN-3 (236.5 km)
+BB-AES-PE1--BGO-PE1,backbone,AES-PE1,AES-PE1-1,GigabitEthernet0/0/0/0,BGO-PE1,BGO-PE1-2,GigabitEthernet0/0/0/0,241.9,326.6,1.633,kNN-3 (241.9 km)
+BB-AES-PE1--NAM-PE1,backbone,AES-PE1,AES-PE1-2,GigabitEthernet0/0/0/1,NAM-PE1,NAM-PE1-1,GigabitEthernet0/0/0/0,436.4,589.1,2.945,resilience (436.4 km)
+BB-AES-PE1--TRD-CORE1,backbone,AES-PE1,AES-PE1-1,GigabitEthernet0/0/0/1,TRD-CORE1,TRD-CORE1-P2,GigabitEthernet0/0/0/0,235.6,318.1,1.59,kNN-3 (235.6 km)
+BB-BGO-CORE1--BGO-PE1,backbone,BGO-CORE1,BGO-CORE1-P1,GigabitEthernet0/0/0/0,BGO-PE1,BGO-PE1-1,GigabitEthernet0/0/0/0,5.5,7.4,0.037,kNN-3 (5.5 km)
+BB-BGO-CORE1--RJU-PE1,backbone,BGO-CORE1,BGO-CORE1-P1,GigabitEthernet0/0/0/1,RJU-PE1,RJU-PE1-2,GigabitEthernet0/0/0/0,189.4,255.7,1.279,kNN-3 (189.4 km)
+BB-BGO-CORE1--SVG-CORE1,backbone,BGO-CORE1,BGO-CORE1-P2,GigabitEthernet0/0/0/1,SVG-CORE1,SVG-CORE1-P1,GigabitEthernet0/0/0/0,162.9,219.9,1.099,kNN-3 (162.9 km)
+BB-BGO-PE1--RJU-PE1,backbone,BGO-PE1,BGO-PE1-1,GigabitEthernet0/0/0/1,RJU-PE1,RJU-PE1-1,GigabitEthernet0/0/0/0,188.1,254.0,1.27,kNN-3 (188.1 km)
+BB-BGO-PE1--SVG-CORE1,backbone,BGO-PE1,BGO-PE1-2,GigabitEthernet0/0/0/1,SVG-CORE1,SVG-CORE1-P2,GigabitEthernet0/0/0/0,157.7,212.8,1.064,kNN-3 (157.7 km)
+BB-BOO-PE1--GLO-PE1,backbone,BOO-PE1,BOO-PE1-1,GigabitEthernet0/0/0/0,GLO-PE1,GLO-PE1-2,GigabitEthernet0/0/0/0,58.9,79.5,0.398,kNN-3 (58.9 km)
+BB-BOO-PE1--MQN-PE1,backbone,BOO-PE1,BOO-PE1-2,GigabitEthernet0/0/0/0,MQN-PE1,MQN-PE1-2,GigabitEthernet0/0/0/0,110.1,148.6,0.743,kNN-3 (110.1 km)
+BB-BOO-PE1--NAM-PE1,backbone,BOO-PE1,BOO-PE1-1,GigabitEthernet0/0/0/1,NAM-PE1,NAM-PE1-2,GigabitEthernet0/0/0/0,270.0,364.5,1.822,kNN-3 (270.0 km)
+BB-BOO-PE1--TOS-PE1,backbone,BOO-PE1,BOO-PE1-2,GigabitEthernet0/0/0/1,TOS-PE1,TOS-PE1-1,GigabitEthernet0/0/0/0,321.0,433.3,2.167,kNN-3 (321.0 km)
+BB-GLO-PE1--MQN-PE1,backbone,GLO-PE1,GLO-PE1-1,GigabitEthernet0/0/0/0,MQN-PE1,MQN-PE1-1,GigabitEthernet0/0/0/0,56.7,76.6,0.383,kNN-3 (56.7 km)
+BB-GLO-PE1--NAM-PE1,backbone,GLO-PE1,GLO-PE1-1,GigabitEthernet0/0/0/1,NAM-PE1,NAM-PE1-2,GigabitEthernet0/0/0/1,213.0,287.5,1.438,kNN-3 (213.0 km)
+BB-GLO-PE1--TOS-PE1,backbone,GLO-PE1,GLO-PE1-2,GigabitEthernet0/0/0/1,TOS-PE1,TOS-PE1-2,GigabitEthernet0/0/0/0,379.7,512.6,2.563,kNN-3 (379.7 km)
+BB-HAM-PE1--OSL-CORE1,backbone,HAM-PE1,HAM-PE1-1,GigabitEthernet0/0/0/0,OSL-CORE1,OSL-CORE1-P1,GigabitEthernet0/0/0/0,103.2,139.3,0.696,kNN-3 (103.2 km)
+BB-HAM-PE1--OSL-CORE2,backbone,HAM-PE1,HAM-PE1-1,GigabitEthernet0/0/0/1,OSL-CORE2,OSL-CORE2-P2,GigabitEthernet0/0/0/0,99.7,134.6,0.673,kNN-3 (99.7 km)
+BB-HAM-PE1--OSL-PE3,backbone,HAM-PE1,HAM-PE1-2,GigabitEthernet0/0/0/0,OSL-PE3,OSL-PE3-2,GigabitEthernet0/0/0/0,101.8,137.5,0.687,kNN-3 (101.8 km)
+BB-HAM-PE1--TRD-CORE1,backbone,HAM-PE1,HAM-PE1-2,GigabitEthernet0/0/0/1,TRD-CORE1,TRD-CORE1-P1,GigabitEthernet0/0/0/0,291.4,393.4,1.967,kNN-3 (291.4 km)
+BB-KRS-CORE1--OSL-PE1,backbone,KRS-CORE1,KRS-CORE1-P1,GigabitEthernet0/0/0/0,OSL-PE1,OSL-PE1-1,GigabitEthernet0/0/0/0,240.3,324.4,1.622,kNN-3 (240.3 km)
+BB-KRS-CORE1--RJU-PE1,backbone,KRS-CORE1,KRS-CORE1-P2,GigabitEthernet0/0/0/0,RJU-PE1,RJU-PE1-2,GigabitEthernet0/0/0/1,184.6,249.2,1.246,kNN-3 (184.6 km)
+BB-KRS-CORE1--SVG-CORE1,backbone,KRS-CORE1,KRS-CORE1-P1,GigabitEthernet0/0/0/1,SVG-CORE1,SVG-CORE1-P1,GigabitEthernet0/0/0/1,129.1,174.3,0.871,kNN-3 (129.1 km)
+BB-MQN-PE1--NAM-PE1,backbone,MQN-PE1,MQN-PE1-1,GigabitEthernet0/0/0/1,NAM-PE1,NAM-PE1-1,GigabitEthernet0/0/0/1,160.4,216.6,1.083,kNN-3 (160.4 km)
+BB-MQN-PE1--TOS-PE1,backbone,MQN-PE1,MQN-PE1-1,GigabitEthernet0/0/0/2,TOS-PE1,TOS-PE1-1,GigabitEthernet0/0/0/1,424.9,573.6,2.868,kNN-3 (424.9 km)
+BB-MQN-PE1--TRD-CORE1,backbone,MQN-PE1,MQN-PE1-2,GigabitEthernet0/0/0/1,TRD-CORE1,TRD-CORE1-P2,GigabitEthernet0/0/0/1,366.0,494.1,2.471,resilience (366.0 km)
+BB-NAM-PE1--TRD-CORE1,backbone,NAM-PE1,NAM-PE1-1,GigabitEthernet0/0/0/2,TRD-CORE1,TRD-CORE1-P1,GigabitEthernet0/0/0/1,213.6,288.3,1.442,kNN-3 (213.6 km)
+BB-OSL-CORE1--OSL-CORE2,backbone,OSL-CORE1,OSL-CORE1-P1,GigabitEthernet0/0/0/1,OSL-CORE2,OSL-CORE2-P1,GigabitEthernet0/0/0/0,4.8,6.5,0.032,kNN-3 (4.8 km)
+BB-OSL-CORE1--OSL-PE1,backbone,OSL-CORE1,OSL-CORE1-P2,GigabitEthernet0/0/0/0,OSL-PE1,OSL-PE1-1,GigabitEthernet0/0/0/1,13.2,17.9,0.089,kNN-3 (13.2 km)
+BB-OSL-CORE1--OSL-PE2,backbone,OSL-CORE1,OSL-CORE1-P2,GigabitEthernet0/0/0/1,OSL-PE2,OSL-PE2-1,GigabitEthernet0/0/0/0,24.9,33.6,0.168,kNN-3 (24.9 km)
+BB-OSL-CORE1--OSL-PE3,backbone,OSL-CORE1,OSL-CORE1-P1,GigabitEthernet0/0/0/2,OSL-PE3,OSL-PE3-2,GigabitEthernet0/0/0/1,18.3,24.8,0.124,kNN-3 (18.3 km)
+BB-OSL-CORE1--RJU-PE1,backbone,OSL-CORE1,OSL-CORE1-P2,GigabitEthernet0/0/0/2,RJU-PE1,RJU-PE1-2,GigabitEthernet0/0/0/2,125.1,168.9,0.845,kNN-3 (125.1 km)
+BB-OSL-CORE2--OSL-PE1,backbone,OSL-CORE2,OSL-CORE2-P1,GigabitEthernet0/0/0/1,OSL-PE1,OSL-PE1-1,GigabitEthernet0/0/0/2,16.9,22.9,0.114,kNN-3 (16.9 km)
+BB-OSL-CORE2--OSL-PE3,backbone,OSL-CORE2,OSL-CORE2-P2,GigabitEthernet0/0/0/1,OSL-PE3,OSL-PE3-1,GigabitEthernet0/0/0/0,14.9,20.1,0.1,kNN-3 (14.9 km)
+BB-OSL-CORE2--RJU-PE1,backbone,OSL-CORE2,OSL-CORE2-P1,GigabitEthernet0/0/0/2,RJU-PE1,RJU-PE1-1,GigabitEthernet0/0/0/1,129.2,174.4,0.872,kNN-3 (129.2 km)
+BB-OSL-PE1--OSL-PE2,backbone,OSL-PE1,OSL-PE1-2,GigabitEthernet0/0/0/0,OSL-PE2,OSL-PE2-1,GigabitEthernet0/0/0/1,16.2,21.8,0.109,kNN-3 (16.2 km)
+BB-OSL-PE1--RJU-PE1,backbone,OSL-PE1,OSL-PE1-2,GigabitEthernet0/0/0/1,RJU-PE1,RJU-PE1-1,GigabitEthernet0/0/0/2,123.0,166.1,0.83,kNN-3 (123.0 km)
+BB-OSL-PE2--OSL-PE3,backbone,OSL-PE2,OSL-PE2-2,GigabitEthernet0/0/0/0,OSL-PE3,OSL-PE3-1,GigabitEthernet0/0/0/1,22.5,30.3,0.152,kNN-3 (22.5 km)
+ACCESS-CE-GJOVIK-1--HAM-PE1-1-p,ce-access,HAM-PE1,HAM-PE1-1,GigabitEthernet0/0/0/3,NTNU Gjøvik,CE-GJOVIK-1,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-GJOVIK-1--OSL-PE3-1-s,ce-access,OSL-PE3,OSL-PE3-1,GigabitEthernet0/0/0/3,NTNU Gjøvik,CE-GJOVIK-1,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-GJOVIK-2--HAM-PE1-2-p,ce-access,HAM-PE1,HAM-PE1-2,GigabitEthernet0/0/0/3,NTNU Gjøvik,CE-GJOVIK-2,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-GJOVIK-2--OSL-PE3-2-s,ce-access,OSL-PE3,OSL-PE3-2,GigabitEthernet0/0/0/3,NTNU Gjøvik,CE-GJOVIK-2,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-HYDRO-AUR--BGO-CORE1-P1-p,ce-access,BGO-CORE1,BGO-CORE1-P1,GigabitEthernet0/0/0/3,Aurland I,CE-HYDRO-AUR,Ethernet0/1,0.0,0.0,0.0,CE access (customer last mile)
+ACCESS-CE-HYDRO-KVI--SVG-CORE1-P1-p,ce-access,SVG-CORE1,SVG-CORE1-P1,GigabitEthernet0/0/0/3,Kvilldal,CE-HYDRO-KVI,Ethernet0/1,0.0,0.0,0.0,CE access (customer last mile)
+ACCESS-CE-HYDRO-SIM--RJU-PE1-1-p,ce-access,RJU-PE1,RJU-PE1-1,GigabitEthernet0/0/0/4,Sy-Sima,CE-HYDRO-SIM,Ethernet0/1,0.0,0.0,0.0,CE access (customer last mile)
+ACCESS-CE-HYDRO-SVA--GLO-PE1-1-p,ce-access,GLO-PE1,GLO-PE1-1,GigabitEthernet0/0/0/3,Svartisen,CE-HYDRO-SVA,Ethernet0/1,0.0,0.0,0.0,CE access (customer last mile)
+ACCESS-CE-HYDRO-TON--KRS-CORE1-P1-p,ce-access,KRS-CORE1,KRS-CORE1-P1,GigabitEthernet0/0/0/3,Tonstad,CE-HYDRO-TON,Ethernet0/1,0.0,0.0,0.0,CE access (customer last mile)
+ACCESS-CE-NGRID-ALT1--TOS-PE1-1-p,ce-access,TOS-PE1,TOS-PE1-1,GigabitEthernet0/0/0/3,Alta North Base,CE-NGRID-ALT1,Ethernet0/1,0.0,0.0,0.0,CE access (customer last mile)
+ACCESS-CE-NGRID-BGO1--BGO-PE1-1-p,ce-access,BGO-PE1,BGO-PE1-1,GigabitEthernet0/0/0/3,Bergen Regional,CE-NGRID-BGO1,Ethernet0/1,0.0,0.0,0.0,CE access (customer last mile)
+ACCESS-CE-NGRID-OSL1--OSL-CORE1-P1-p,ce-access,OSL-CORE1,OSL-CORE1-P1,GigabitEthernet0/0/0/4,Oslo HQ (Nydalen),CE-NGRID-OSL1,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-NGRID-OSL1--OSL-CORE2-P1-s,ce-access,OSL-CORE2,OSL-CORE2-P1,GigabitEthernet0/0/0/4,Oslo HQ (Nydalen),CE-NGRID-OSL1,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-NGRID-OSL2--OSL-CORE1-P2-p,ce-access,OSL-CORE1,OSL-CORE1-P2,GigabitEthernet0/0/0/4,Oslo HQ (Nydalen),CE-NGRID-OSL2,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-NGRID-OSL2--OSL-CORE2-P2-s,ce-access,OSL-CORE2,OSL-CORE2-P2,GigabitEthernet0/0/0/3,Oslo HQ (Nydalen),CE-NGRID-OSL2,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-NGRID-SUN1--AES-PE1-1-p,ce-access,AES-PE1,AES-PE1-1,GigabitEthernet0/0/0/3,Sunndalsøra Base,CE-NGRID-SUN1,Ethernet0/1,0.0,0.0,0.0,CE access (customer last mile)
+ACCESS-CE-NGRID-SVG1--SVG-CORE1-P1-p,ce-access,SVG-CORE1,SVG-CORE1-P1,GigabitEthernet0/0/0/4,Sandnes Regional,CE-NGRID-SVG1,Ethernet0/1,0.0,0.0,0.0,CE access (customer last mile)
+ACCESS-CE-NGRID-TRD1--TRD-CORE1-P1-p,ce-access,TRD-CORE1,TRD-CORE1-P1,GigabitEthernet0/0/0/3,Trondheim Regional,CE-NGRID-TRD1,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-NGRID-TRD1--TRD-CORE1-P2-s,ce-access,TRD-CORE1,TRD-CORE1-P2,GigabitEthernet0/0/0/3,Trondheim Regional,CE-NGRID-TRD1,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-NGRID-TRD2--TRD-CORE1-P1-s,ce-access,TRD-CORE1,TRD-CORE1-P1,GigabitEthernet0/0/0/4,Trondheim Regional,CE-NGRID-TRD2,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-NGRID-TRD2--TRD-CORE1-P2-p,ce-access,TRD-CORE1,TRD-CORE1-P2,GigabitEthernet0/0/0/4,Trondheim Regional,CE-NGRID-TRD2,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-NMBU-1--OSL-PE1-1-p,ce-access,OSL-PE1,OSL-PE1-1,GigabitEthernet0/0/0/4,NMBU Ås,CE-NMBU-1,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-NMBU-1--OSL-PE2-1-s,ce-access,OSL-PE2,OSL-PE2-1,GigabitEthernet0/0/0/3,NMBU Ås,CE-NMBU-1,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-NMBU-2--OSL-PE1-2-p,ce-access,OSL-PE1,OSL-PE1-2,GigabitEthernet0/0/0/3,NMBU Ås,CE-NMBU-2,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-NMBU-2--OSL-PE2-2-s,ce-access,OSL-PE2,OSL-PE2-2,GigabitEthernet0/0/0/2,NMBU Ås,CE-NMBU-2,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-NTNU-1--HAM-PE1-1-s,ce-access,HAM-PE1,HAM-PE1-1,GigabitEthernet0/0/0/4,NTNU Gløshaugen,CE-NTNU-1,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-NTNU-1--TRD-CORE1-P1-p,ce-access,TRD-CORE1,TRD-CORE1-P1,GigabitEthernet0/0/0/5,NTNU Gløshaugen,CE-NTNU-1,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-NTNU-2--HAM-PE1-2-s,ce-access,HAM-PE1,HAM-PE1-2,GigabitEthernet0/0/0/4,NTNU Gløshaugen,CE-NTNU-2,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-NTNU-2--TRD-CORE1-P2-p,ce-access,TRD-CORE1,TRD-CORE1-P2,GigabitEthernet0/0/0/5,NTNU Gløshaugen,CE-NTNU-2,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-STOLAV-1--TRD-CORE1-P1-p,ce-access,TRD-CORE1,TRD-CORE1-P1,GigabitEthernet0/0/0/6,St. Olavs Hospital,CE-STOLAV-1,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-STOLAV-1--TRD-CORE1-P2-s,ce-access,TRD-CORE1,TRD-CORE1-P2,GigabitEthernet0/0/0/6,St. Olavs Hospital,CE-STOLAV-1,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-STOLAV-2--TRD-CORE1-P1-s,ce-access,TRD-CORE1,TRD-CORE1-P1,GigabitEthernet0/0/0/7,St. Olavs Hospital,CE-STOLAV-2,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-STOLAV-2--TRD-CORE1-P2-p,ce-access,TRD-CORE1,TRD-CORE1-P2,GigabitEthernet0/0/0/7,St. Olavs Hospital,CE-STOLAV-2,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIA-1--KRS-CORE1-P1-p,ce-access,KRS-CORE1,KRS-CORE1-P1,GigabitEthernet0/0/0/4,UiA Grimstad,CE-UIA-1,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIA-1--OSL-PE2-1-s,ce-access,OSL-PE2,OSL-PE2-1,GigabitEthernet0/0/0/4,UiA Grimstad,CE-UIA-1,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIA-2--KRS-CORE1-P2-p,ce-access,KRS-CORE1,KRS-CORE1-P2,GigabitEthernet0/0/0/2,UiA Grimstad,CE-UIA-2,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIA-2--OSL-PE2-2-s,ce-access,OSL-PE2,OSL-PE2-2,GigabitEthernet0/0/0/3,UiA Grimstad,CE-UIA-2,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIB-1--BGO-CORE1-P1-p,ce-access,BGO-CORE1,BGO-CORE1-P1,GigabitEthernet0/0/0/4,UiB Nygårdshøyden,CE-UIB-1,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIB-1--BGO-PE1-1-s,ce-access,BGO-PE1,BGO-PE1-1,GigabitEthernet0/0/0/4,UiB Nygårdshøyden,CE-UIB-1,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIB-2--BGO-CORE1-P2-p,ce-access,BGO-CORE1,BGO-CORE1-P2,GigabitEthernet0/0/0/3,UiB Nygårdshøyden,CE-UIB-2,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIB-2--BGO-PE1-2-s,ce-access,BGO-PE1,BGO-PE1-2,GigabitEthernet0/0/0/3,UiB Nygårdshøyden,CE-UIB-2,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIO-1--OSL-CORE1-P1-p,ce-access,OSL-CORE1,OSL-CORE1-P1,GigabitEthernet0/0/0/5,UiO Blindern,CE-UIO-1,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIO-1--OSL-PE1-1-s,ce-access,OSL-PE1,OSL-PE1-1,GigabitEthernet0/0/0/5,UiO Blindern,CE-UIO-1,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIO-2--OSL-CORE1-P2-p,ce-access,OSL-CORE1,OSL-CORE1-P2,GigabitEthernet0/0/0/5,UiO Blindern,CE-UIO-2,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIO-2--OSL-PE1-2-s,ce-access,OSL-PE1,OSL-PE1-2,GigabitEthernet0/0/0/4,UiO Blindern,CE-UIO-2,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIS-1--KRS-CORE1-P1-s,ce-access,KRS-CORE1,KRS-CORE1-P1,GigabitEthernet0/0/0/5,UiS Ullandhaug,CE-UIS-1,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIS-1--SVG-CORE1-P1-p,ce-access,SVG-CORE1,SVG-CORE1-P1,GigabitEthernet0/0/0/5,UiS Ullandhaug,CE-UIS-1,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIS-2--KRS-CORE1-P2-s,ce-access,KRS-CORE1,KRS-CORE1-P2,GigabitEthernet0/0/0/3,UiS Ullandhaug,CE-UIS-2,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIS-2--SVG-CORE1-P2-p,ce-access,SVG-CORE1,SVG-CORE1-P2,GigabitEthernet0/0/0/2,UiS Ullandhaug,CE-UIS-2,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIT-1--BOO-PE1-1-s,ce-access,BOO-PE1,BOO-PE1-1,GigabitEthernet0/0/0/3,UiT Breivika,CE-UIT-1,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIT-1--TOS-PE1-1-p,ce-access,TOS-PE1,TOS-PE1-1,GigabitEthernet0/0/0/4,UiT Breivika,CE-UIT-1,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIT-2--BOO-PE1-2-s,ce-access,BOO-PE1,BOO-PE1-2,GigabitEthernet0/0/0/3,UiT Breivika,CE-UIT-2,Ethernet0/2,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+ACCESS-CE-UIT-2--TOS-PE1-2-p,ce-access,TOS-PE1,TOS-PE1-2,GigabitEthernet0/0/0/2,UiT Breivika,CE-UIT-2,Ethernet0/1,0.0,0.0,0.0,"CE access (customer last mile, approximate site-to-PoP)"
+LOCAL-AES-PE1,intra-site,AES-PE1,AES-PE1-1,GigabitEthernet0/0/0/2,AES-PE1,AES-PE1-2,GigabitEthernet0/0/0/2,0.0,0.0,0.0,same-site router pair patch
+LOCAL-BGO-CORE1,intra-site,BGO-CORE1,BGO-CORE1-P1,GigabitEthernet0/0/0/2,BGO-CORE1,BGO-CORE1-P2,GigabitEthernet0/0/0/2,0.0,0.0,0.0,same-site router pair patch
+LOCAL-BGO-PE1,intra-site,BGO-PE1,BGO-PE1-1,GigabitEthernet0/0/0/2,BGO-PE1,BGO-PE1-2,GigabitEthernet0/0/0/2,0.0,0.0,0.0,same-site router pair patch
+LOCAL-BOO-PE1,intra-site,BOO-PE1,BOO-PE1-1,GigabitEthernet0/0/0/2,BOO-PE1,BOO-PE1-2,GigabitEthernet0/0/0/2,0.0,0.0,0.0,same-site router pair patch
+LOCAL-GLO-PE1,intra-site,GLO-PE1,GLO-PE1-1,GigabitEthernet0/0/0/2,GLO-PE1,GLO-PE1-2,GigabitEthernet0/0/0/2,0.0,0.0,0.0,same-site router pair patch
+LOCAL-HAM-PE1,intra-site,HAM-PE1,HAM-PE1-1,GigabitEthernet0/0/0/2,HAM-PE1,HAM-PE1-2,GigabitEthernet0/0/0/2,0.0,0.0,0.0,same-site router pair patch
+LOCAL-KRS-CORE1,intra-site,KRS-CORE1,KRS-CORE1-P1,GigabitEthernet0/0/0/2,KRS-CORE1,KRS-CORE1-P2,GigabitEthernet0/0/0/1,0.0,0.0,0.0,same-site router pair patch
+LOCAL-MQN-PE1,intra-site,MQN-PE1,MQN-PE1-1,GigabitEthernet0/0/0/3,MQN-PE1,MQN-PE1-2,GigabitEthernet0/0/0/2,0.0,0.0,0.0,same-site router pair patch
+LOCAL-NAM-PE1,intra-site,NAM-PE1,NAM-PE1-1,GigabitEthernet0/0/0/3,NAM-PE1,NAM-PE1-2,GigabitEthernet0/0/0/2,0.0,0.0,0.0,same-site router pair patch
+LOCAL-OSL-CORE1,intra-site,OSL-CORE1,OSL-CORE1-P1,GigabitEthernet0/0/0/3,OSL-CORE1,OSL-CORE1-P2,GigabitEthernet0/0/0/3,0.0,0.0,0.0,same-site router pair patch
+LOCAL-OSL-CORE2,intra-site,OSL-CORE2,OSL-CORE2-P1,GigabitEthernet0/0/0/3,OSL-CORE2,OSL-CORE2-P2,GigabitEthernet0/0/0/2,0.0,0.0,0.0,same-site router pair patch
+LOCAL-OSL-PE1,intra-site,OSL-PE1,OSL-PE1-1,GigabitEthernet0/0/0/3,OSL-PE1,OSL-PE1-2,GigabitEthernet0/0/0/2,0.0,0.0,0.0,same-site router pair patch
+LOCAL-OSL-PE2,intra-site,OSL-PE2,OSL-PE2-1,GigabitEthernet0/0/0/2,OSL-PE2,OSL-PE2-2,GigabitEthernet0/0/0/1,0.0,0.0,0.0,same-site router pair patch
+LOCAL-OSL-PE3,intra-site,OSL-PE3,OSL-PE3-1,GigabitEthernet0/0/0/2,OSL-PE3,OSL-PE3-2,GigabitEthernet0/0/0/2,0.0,0.0,0.0,same-site router pair patch
+LOCAL-RJU-PE1,intra-site,RJU-PE1,RJU-PE1-1,GigabitEthernet0/0/0/3,RJU-PE1,RJU-PE1-2,GigabitEthernet0/0/0/3,0.0,0.0,0.0,same-site router pair patch
+LOCAL-SVG-CORE1,intra-site,SVG-CORE1,SVG-CORE1-P1,GigabitEthernet0/0/0/2,SVG-CORE1,SVG-CORE1-P2,GigabitEthernet0/0/0/1,0.0,0.0,0.0,same-site router pair patch
+LOCAL-TOS-PE1,intra-site,TOS-PE1,TOS-PE1-1,GigabitEthernet0/0/0/2,TOS-PE1,TOS-PE1-2,GigabitEthernet0/0/0/1,0.0,0.0,0.0,same-site router pair patch
+LOCAL-TRD-CORE1,intra-site,TRD-CORE1,TRD-CORE1-P1,GigabitEthernet0/0/0/2,TRD-CORE1,TRD-CORE1-P2,GigabitEthernet0/0/0/2,0.0,0.0,0.0,same-site router pair patch
+SW-OSL-CORE1-SW--OSL-CORE1-PC,management-access,OSL-CORE1,OSL-CORE1-SW,Ethernet0/1,OSL-CORE1,OSL-CORE1-PC,eth1,0.0,0.0,0.0,site access switch port to jump PC
