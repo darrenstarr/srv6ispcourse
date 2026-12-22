@@ -44,6 +44,7 @@ instance.
 | `labs/srv6ispcourse/` | Generated containerlab lab directory incl. `srv6ispcourse.clab.yml.annotations.json` (saved TopoViewer positions for all 69 nodes); synced to `/home/cave/.clab/srv6ispcourse` on `bob` |
 | `labs/srv6ispcourse/xrd-wrapper/` | Wrapper image `srv6ispcourse/xrd-cp:27.1.1.20I` adding `XR_BOOT_DELAY` sleep before XRd init |
 | `labs/srv6ispcourse/jump-pc/` | Debian 12 jump PC Dockerfile/entrypoint/authorized_keys/ssh_config |
+| `infra/k8s/graylog/` | Kubernetes manifests for the Graylog + OpenSearch + MongoDB development log stack (k3s on `bob`, namespace `logging`) |
 | `docs/` | Design, topology, addressing, management, deployment, course outline, verification evidence |
 
 **Generated files must not be hand-edited.** Change the generator, re-run the full
@@ -240,12 +241,34 @@ its own issue/project tooling (currently none).
 - [x] Baseline network verified: IS-IS adjacencies, SRv6 locators, BGP VPNv4 sessions,
       CE BGP sessions, CE-to-CE reachability across CORP-IT, OT-SCADA and campus pairs
       (see `docs/verification.md`).
+- [x] Development log stack: k3s v1.37.4 on `bob` (data on ZFS `/srv/lab/k3s`) with
+      Graylog 6.3.15 + OpenSearch 2.19.9 + MongoDB 7.0 in namespace `logging`;
+      syslog endpoint `172.20.32.1:514` (UDP/TCP) on the lab management bridge.
+      Issues #1-#5 track device syslog config, Graylog stream/retention, and docs.
 - [ ] Future course modules: IPv6 customer VPNs, EVPN, Flex-Algo, MACsec, netem latency
       impairment, site-failure experiments, CE Linux hosts, real IOS-XE CE images.
 
 ---
 
 ## 8. Progress Log
+
+### 2026-12-22 — Graylog development stack on k3s (`bob`)
+- Installed k3s `v1.37.4+k3s1` on `bob` beside Docker/containerlab with
+  `data-dir /srv/lab/k3s` on ZFS, `traefik` and `servicelb` disabled, and
+  kubelet `fail-swap-on=false` (swap stays enabled on the host). Existing 69-node
+  lab containers unaffected; bridge-nf sysctls are now enabled by k3s.
+- Deployed Graylog 6.3.15 + OpenSearch 2.19.9 + MongoDB 7.0 in namespace
+  `logging` from `infra/k8s/graylog/`; PVCs use k3s local-path on
+  `/srv/lab/k3s/storage`. `graylog-secrets` is created out of band; the admin
+  password is stored only at `/home/cave/graylog-admin-password` on bob.
+- Added `graylog-tunnel.service` (loopback `127.0.0.1:9000` -> `svc/graylog`) and
+  `graylog-syslog` (externalIP `172.20.32.1`, ports 514/1514 UDP+TCP -> 1514).
+- Created Graylog inputs `Syslog UDP` and `Syslog TCP` on port 1514; verified
+  messages from `OSL-CORE1-PC` over UDP and TCP at `172.20.32.1:514`.
+- Verified SSH login from the workstation through `bob` and the jump PC to all
+  69 lab nodes (`pass=68 fail=0` for the 68 network devices plus the jump PC).
+- Filed issues #1-#5 for XRd logging, IOL CE/switch logging, jump PC syslog,
+  Graylog stream/retention/dashboard, and Graylog documentation.
 
 ### 2026-12-22 — Initial build and deployment
 - Parsed site reference into `data/sites.yaml`; designed kNN-3 + biconnectivity

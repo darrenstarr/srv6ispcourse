@@ -65,6 +65,8 @@ labs/srv6ispcourse/
   scripts/verify_network.sh    IS-IS / BGP / CE ping verification helper
 scripts/
   deploy_lab.sh                Helper to build images and deploy via clab-api (run on lab host)
+infra/k8s/graylog/
+  *.yaml, README.md            Graylog + OpenSearch + MongoDB manifests for the k3s dev cluster on bob
 ```
 
 ## Reproduce the lab from source
