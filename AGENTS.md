@@ -130,6 +130,10 @@ generators, always write LF (`newline="\n"`) or normalize like `build_lab.py` do
    if stdin hits EOF immediately after a command; to capture full ping output keep
    stdin open (e.g. `{ sleep 12; } | ssh ...`). IOL self-restarts once shortly after
    first boot (normal); unused ports end admin-down (normal).
+   **The IOL switch startup-config must be named `*.partial`** (`configs/switch/OSL-CORE1-SW.partial`):
+   containerlab only prepends the management header (mgmt VRF/interface/IP/username admin)
+   for partial configs. A `.cfg` switch config boots without an IP on Ethernet0/0 and
+   flaps MACs in the IOL-L2 image — this was observed and fixed.
 8. **SSH rate limit on XRd**: rapid repeated SSH attempts trigger
    `Incoming SSH session rate limit exceeded` and connections reset. Verification
    scripts sleep 2 s between logins; keep that when extending them.
@@ -251,3 +255,8 @@ its own issue/project tooling (currently none).
 - Verified management SSH from jump PC to all 36 P/PE devices, password + key
   (`RESULT pass=72 fail=0`), and verified baseline IS-IS / SRv6 / BGP VPNv4 / CE
   reachability. (See `docs/verification.md`.)
+- Final redeploy (10:15 UTC) after switching the IOL-L2 switch startup config to
+  `.partial` (containerlab now injects mgmt VRF/interface/IP): switch reachable from
+  bob and from the jump PC; full management verification repeated (`pass=72 fail=0`);
+  CORP-IT / OT-SCADA / campus-pair CE pings all 100%; outside-lab ProxyJump login to
+  OSL-CORE1-PC verified from Windows.

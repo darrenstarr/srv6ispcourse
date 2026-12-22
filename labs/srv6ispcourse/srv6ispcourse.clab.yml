@@ -33,7 +33,7 @@ topology:
       kind: cisco_iol
       type: l2
       image: labdeploy/cisco-iol-l2:17.15.01
-      startup-config: configs/switch/OSL-CORE1-SW.cfg
+      startup-config: configs/switch/OSL-CORE1-SW.partial
       env:
         CLAB_IOL_NUM_SLOTS: "3"
       labels:

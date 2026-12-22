@@ -449,7 +449,7 @@ def emit_clab_yaml(pos: dict[str, tuple[int, int]]) -> str:
         "      kind: cisco_iol",
         "      type: l2",
         f"      image: {IOL_L2_IMAGE}",
-        "      startup-config: configs/switch/OSL-CORE1-SW.cfg",
+        "      startup-config: configs/switch/OSL-CORE1-SW.partial",
         "      env:",
         '        CLAB_IOL_NUM_SLOTS: "3"',
         "      labels:",
@@ -560,7 +560,7 @@ def main() -> None:
         (LAB_DIR / "configs" / "ce" / f"{c['name']}.partial").write_text(
             ce_config(c), encoding="utf-8"
         )
-    (LAB_DIR / "configs" / "switch" / "OSL-CORE1-SW.cfg").write_text(
+    (LAB_DIR / "configs" / "switch" / "OSL-CORE1-SW.partial").write_text(
         switch_config(), encoding="utf-8"
     )
 

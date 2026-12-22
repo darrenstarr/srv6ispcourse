@@ -1,0 +1,98 @@
+# Verification Evidence — srv6ispcourse
+
+**Date:** 2026-12-22 (UTC)
+**Lab host:** `bob` (`cave@10.2.0.3`)
+**Lab:** `srv6ispcourse` deployed through clab-api (`POST /api/v1/labs/srv6ispcourse/deploy`)
+**Image state:** 36 XRd wrapper (`srv6ispcourse/xrd-cp:27.1.1.20I` built from
+`sbezverk/xrd-control-plane:27.1.1.20I`), 31 IOL CE (`vrnetlab/cisco_iol:17.12.01`),
+1 IOL-L2 switch (`labdeploy/cisco-iol-l2:17.15.01`), 1 Debian 12 jump PC
+(`srv6ispcourse/jump-pc:debian12`).
+
+## 1. Deployment / container state
+
+- `containerlab validate`: `Topology is valid name=srv6ispcourse nodes=69 links=110`
+- clab-api deploy returned in ~23 s with no errors (253 log lines).
+- `docker ps --filter label=containerlab=srv6ispcourse`: **69/69 containers Up**.
+- Management network `clab-srv6ispcourse` (`172.20.32.0/22`), gateway `172.20.32.1`.
+- All 36 XRd management addresses `172.20.32.11`–`.22`, `.31`–`.54` reachable from the
+  lab host: `ping ok=36 bad=0`.
+- XRd startup config: no `%MGBL-CONFIGCLI-3-BATCH_CONFIG_FAIL` / config inconsistency
+  alarms; no `emsd` crash loops (`XR_RLIMIT=4096` bind present on all XRd nodes).
+
+## 2. Jump host and management SSH verification
+
+`OSL-CORE1-PC` (Debian 12) has `cave` (uid 1001) / `Minions12345`; `/home/cave/.ssh`
+contains `authorized_keys` (user RSA + ed25519 public keys) and the user's private
+keys bind-mounted read-only from the host secret directory. `eth1` is linked to
+`OSL-CORE1-SW` `Ethernet0/1` and is `UP`/`LOWER_UP`.
+
+- From outside the lab (Windows workstation, SSH ProxyJump through bob):
+  `ssh -J cave@10.2.0.3 cave@172.20.32.250 "hostname; whoami"` →
+  `OSL-CORE1-PC` / `cave` (key auth, no password prompt).
+- From bob: key auth to `172.20.32.250` works (`cave`).
+- From the jump PC: `OSL-CORE1-SW` reachable (`ping` 2/2, SSH key auth works),
+  `ce-NTNU-1` key auth works, and all router aliases resolve via generated
+  `/etc/ssh/ssh_config.d/20-srv6lab.conf`.
+- Full password + key verification from the jump PC (`scripts/verify_management.sh`):
+
+```
+RESULT pass=72 fail=0
+```
+
+That is **36 P/PE routers × (password `cave`/`Minions12345` + RSA key auth)** = 72
+successful logins; full output in `docs/evidence/management-ssh.out`.
+
+## 3. Control-plane baseline
+
+- IS-IS neighbours up on the RR sites checked (all expected adjacencies Up):
+  - `OSL-CORE1-P1`: 4/4 (`OSL-CORE1-P2`, `OSL-CORE2-P1`, `OSL-PE3-2`, `HAM-PE1-1`)
+  - `BGO-CORE1-P1`: 3/3 (`BGO-CORE1-P2`, `RJU-PE1-2`, `BGO-PE1-1`)
+  - `TRD-CORE1-P1`: 3/3 (`TRD-CORE1-P2`, `HAM-PE1-2`, `NAM-PE1-1`)
+- SRv6 locator up, e.g. `TRD-CORE1-P1`: `LOC11` `fd00:100:11::/48` Status `Up`.
+- BGP VPNv4 sessions on RR `OSL-CORE1-P1`: **35 neighbours, all established with
+  prefix counts** (33 clients + 2 other RRs); e.g. `fd00::2`..`fd00::36` all have
+  non-zero `St/PfxRcd` and active Up/Down timers.
+- CE eBGP sessions Established, e.g. `CE-NGRID-OSL1`: both neighbours
+  (`10.255.1.2`, `10.255.1.6`) Established `00:17:00` / `00:16:46`, 24 prefixes each.
+- PE VRF route tables show remote customer prefixes with SRv6 nexthop in default VRF
+  (e.g., `TRD-CORE1-P1` `show route vrf CORP-IT ipv4 unicast`: all 8 CORP-IT office
+  loopbacks/LANs learned via `fd00::<PE>` SRv6 locators).
+
+## 4. Customer data-plane reachability over SRv6 L3VPN
+
+CE-to-CE pings issued from the CE consoles (`ping <target> repeat 3`), verified by
+`labs/srv6ispcourse/scripts/verify_network.sh`; all passed 3/3:
+
+| Source CE | Target (loopback) | Tenant / purpose | Result |
+| :--- | :--- | :--- | :--- |
+| `CE-NGRID-OSL1` | `10.10.0.8` (`CE-NGRID-ALT1`) | CORP-IT Oslo ↔ Alta | 100% (3/3) |
+| `CE-NGRID-OSL1` | `10.10.0.3` (`CE-NGRID-TRD1`) | CORP-IT Oslo ↔ Trondheim | 100% (3/3) |
+| `CE-NGRID-OSL1` | `10.10.0.2` (`CE-NGRID-OSL2`) | CORP-IT dual-homed office pair | 100% (3/3) |
+| `CE-HYDRO-KVI` | `10.10.0.5` (`CE-HYDRO-SVA`) | OT-SCADA Kvilldal ↔ Svartisen | 100% (3/3) |
+| `CE-NTNU-1` | `10.10.0.2` (`CE-NTNU-2`) | Campus pair (NTNU) | 100% (3/3) |
+| `CE-UIT-1` | `10.10.0.2` (`CE-UIT-2`) | Campus pair north (UiT) | 100% (3/3) |
+
+Note: the campus pair reachability confirms the per-CE unique-AS fix (without it
+eBGP AS-loop prevention suppresses the remote same-AS loopback route at the PE).
+
+Full transcript: `docs/evidence/network-baseline.out`.
+
+## 5. Switch / jump-PC link
+
+- `OSL-CORE1-SW` (IOL-L2, startup config generated as `OSL-CORE1-SW.partial`) boots
+  with containerlab-injected management config: mgmt IP `172.20.32.251`, SSH enabled;
+  reachable from bob and from the jump PC; SSH key auth works.
+- `OSL-CORE1-PC:eth1` ↔ `OSL-CORE1-SW:Ethernet0/1` link is `UP`/`LOWER_UP` (plugged in).
+
+## 6. Observations / notes for the course
+
+- 36 XRd routers consume ~2.5 GiB RSS each (~90 GiB total) and, in this environment,
+  XRd's `xlncd` process keeps roughly 0.8–0.9 of a host core busy per router (host
+  56 threads; after convergence load settles but CPU is the scaling constraint for
+  larger variants). IOL CEs are ~175 MiB / ~0.01–0.1 core each.
+- Boot of all 36 XRds uses a local wrapper image with staggered `XR_BOOT_DELAY`
+  (8 s × router-id−1). The deploy API returns in ~20–25 s; all P/PE routers are up
+  ~5 minutes later. Treat ~6–7 minutes as normal onboarding time.
+- The baseline includes IPv4 customer VPNs over SRv6; IPv6 VPNs, EVPN, Flex-Algo,
+  MACsec, latency impairment and site-failure exercises are proposed course modules
+  (`docs/course-outline.md`).

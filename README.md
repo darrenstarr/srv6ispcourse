@@ -56,7 +56,7 @@ labs/srv6ispcourse/
   srv6ispcourse.clab.yml       Generated containerlab topology (69 nodes, 110 links)
   configs/xrd/*.cfg            36 XRd startup configs
   configs/ce/*.partial         31 IOL CE startup configs
-  configs/switch/OSL-CORE1-SW.cfg
+  configs/switch/OSL-CORE1-SW.partial
   configs/common/calvados_bootstrap.cfg   XRd RLIMIT_DATA fix (XR_RLIMIT=4096)
   jump-pc/                     Debian 12 Dockerfile, entrypoint, authorized_keys, ssh_config
   xrd-wrapper/                 Thin XRd image wrapper adding XR_BOOT_DELAY stagger
