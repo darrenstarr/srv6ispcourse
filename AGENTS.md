@@ -431,8 +431,11 @@ its own issue/project tooling (currently none).
 - `30-graylog.yaml`: HTTPS UI/API (`GRAYLOG_HTTP_ENABLE_TLS=true`), HTTPS
   probes, `tls-truststore` init container building a JKS truststore with the
   lab CA, and verified TLS connections to OpenSearch (HTTPS + basic auth) and
-  MongoDB (TLS + SCRAM). `bootstrap_graylog.py` now defaults to
-  `https://127.0.0.1:9000` with `--ca-file /srv/lab/graylog-ca.crt`.
+  MongoDB (TLS + SCRAM). `GRAYLOG_HTTP_PUBLISH_URI=https://graylog.logging.svc.cluster.local:9000/`
+  was added so Graylog ProxiedResource/node-API TLS calls verify against the
+  lab cert (otherwise UI search-job polling fails with hostname 10.42.x.x not
+  verified). `bootstrap_graylog.py` now defaults to `https://127.0.0.1:9000`
+  with `--ca-file /srv/lab/graylog-ca.crt`.
 - Verified all endpoints (evidence `docs/evidence/graylog-internal-tls.out`):
   TLS 1.3/1.2 with CA verification OK, CBC-SHA1/SHA256 rejected on Graylog,
   OpenSearch and MongoDB; OpenSearch unauthenticated/wrong password returns

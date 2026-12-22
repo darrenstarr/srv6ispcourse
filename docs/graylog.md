@@ -116,7 +116,13 @@ Internal transport details:
   connections are rejected.
 - **Graylog UI/API:** `GRAYLOG_HTTP_ENABLE_TLS=true` with the lab server
   certificate/key; HTTP on port 9000 is not served (TLS-only listener).
-  Readiness/liveness probes use HTTPS.
+  Readiness/liveness probes use HTTPS. `GRAYLOG_HTTP_EXTERNAL_URI` stays
+  `https://127.0.0.1:9000/` for the loopback tunnel, while
+  `GRAYLOG_HTTP_PUBLISH_URI=https://graylog.logging.svc.cluster.local:9000/`
+  is the in-cluster node API URL used by Graylog's ProxiedResource/client
+  calls so TLS hostname verification against the lab certificate succeeds
+  (the old plain HTTP path relied on the pod IP and failed hostname checks
+  once TLS was enabled; without it the UI search-job status polls return 500).
 
 OpenSearch and MongoDB remain ClusterIP-only services; no public listener or
 host bind is added.

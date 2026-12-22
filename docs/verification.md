@@ -183,6 +183,9 @@ Evidence: `docs/evidence/graylog-internal-tls.out`.
 - **No regression:** all 36 XRd routers remain present in the
   `srv6ispcourse` stream over the existing syslog-over-TLS input; a new jump-PC
   test message arrived in the stream (`OSL-CORE1-PC`); existing Graylog
-  messages (e.g. `OSL-CORE1-P1`) remain searchable over HTTPS; no Graylog
-  errors in the recent logs. Services remain ClusterIP-only except the existing
-  `graylog-syslog` externalIP `172.20.32.1:6514/tcp`.
+  messages (e.g. `OSL-CORE1-P1`) remain searchable over HTTPS; the Graylog web
+  UI search against the `srv6ispcourse` stream executes successfully over HTTPS
+  (e.g. 2,127 results for the last day after the internal TLS rollout, with the
+  in-cluster `GRAYLOG_HTTP_PUBLISH_URI` set to the FQDN for verified node API
+  proxying); no Graylog errors in the recent logs. Services remain ClusterIP-only
+  except the existing `graylog-syslog` externalIP `172.20.32.1:6514/tcp`.
