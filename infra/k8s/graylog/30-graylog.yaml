@@ -13,10 +13,11 @@ spec:
       port: 9000
       targetPort: 9000
 ---
-# Syslog input endpoint for the srv6ispcourse lab devices.
+# Syslog-over-TLS (RFC 5425) endpoint for the srv6ispcourse lab devices.
 # The externalIP is bob's containerlab management bridge gateway (172.20.32.1),
-# so lab devices can send syslog to 172.20.32.1 without exposing Graylog on
-# bob's management/public interfaces.
+# so lab devices can send RFC 5425 syslog over TLS to 172.20.32.1:6514 without
+# exposing Graylog on bob's management/public interfaces. Unencrypted syslog
+# ports are deliberately not exposed.
 apiVersion: v1
 kind: Service
 metadata:
@@ -30,22 +31,10 @@ spec:
   externalIPs:
     - 172.20.32.1
   ports:
-    - name: syslog-udp
-      protocol: UDP
-      port: 514
-      targetPort: 1514
-    - name: syslog-tcp
+    - name: syslog-tls
       protocol: TCP
-      port: 514
-      targetPort: 1514
-    - name: syslog-udp-1514
-      protocol: UDP
-      port: 1514
-      targetPort: 1514
-    - name: syslog-tcp-1514
-      protocol: TCP
-      port: 1514
-      targetPort: 1514
+      port: 6514
+      targetPort: 6514
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -92,7 +81,11 @@ spec:
             - name: GRAYLOG_IS_LEADER
               value: "true"
             - name: GRAYLOG_SERVER_JAVA_OPTS
-              value: "-Xms1g -Xmx2g"
+              value: >-
+                -Xms1g -Xmx2g
+                -Djdk.tls.server.protocols=TLSv1.3,TLSv1.2
+                -Djdk.tls.namedGroups=x25519,secp384r1
+                -Djdk.tls.server.cipherSuites=TLS_AES_256_GCM_SHA384,TLS_CHACHA20_POLY1305_SHA256,TLS_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
             - name: GRAYLOG_ROOT_TIMEZONE
               value: "Europe/Oslo"
             - name: GRAYLOG_PASSWORD_SECRET
@@ -108,11 +101,8 @@ spec:
           ports:
             - name: http
               containerPort: 9000
-            - name: syslog-udp
-              containerPort: 1514
-              protocol: UDP
-            - name: syslog-tcp
-              containerPort: 1514
+            - name: syslog-tls
+              containerPort: 6514
               protocol: TCP
           readinessProbe:
             httpGet:
@@ -138,10 +128,17 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /usr/share/graylog/data/journal
+            - name: syslog-tls
+              mountPath: /etc/graylog/tls
+              readOnly: true
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: graylog-data
+        - name: syslog-tls
+          secret:
+            secretName: graylog-syslog-tls
+            defaultMode: 0440
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

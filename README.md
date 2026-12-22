@@ -66,7 +66,7 @@ labs/srv6ispcourse/
 scripts/
   deploy_lab.sh                Helper to build images and deploy via clab-api (run on lab host)
 infra/k8s/graylog/
-  *.yaml, README.md            Graylog + OpenSearch + MongoDB manifests for the k3s dev cluster on bob
+  *.yaml, gen-pki.sh, README.md  Graylog + OpenSearch + MongoDB manifests and TLS PKI generator for the k3s dev cluster on bob (syslog-over-TLS 172.20.32.1:6514)
 ```
 
 ## Reproduce the lab from source

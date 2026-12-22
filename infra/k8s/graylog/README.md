@@ -5,22 +5,45 @@ This directory holds the Kubernetes manifests for the Graylog log stack
 It runs on `bob` (`10.2.0.3`) in k3s, beside the existing Docker/containerlab
 installation, in namespace `logging`.
 
+## Security intent (encryption first)
+
+Per `AGENTS.md`, security decisions are defined by intent before platform
+syntax:
+
+- Device and jump-host logs must use **syslog over TLS (RFC 5425)** to
+  `172.20.32.1:6514` — the plaintext UDP/TCP syslog ports (514/1514) are
+  deliberately not exposed by the Service.
+- TLS 1.3 is preferred; TLS 1.2 is the minimum, restricted to ephemeral
+  ECDHE key exchange (X25519/P-384) and AEAD cipher suites
+  (AES-GCM/ChaCha20) with SHA-256/384. No DES/3DES, SHA-1, CBC-SHA1, static
+  RSA key exchange, or TLS 1.0/1.1.
+- Graylog's syslog TLS input verifies a client certificate against the lab CA
+  if one is presented (`tls_client_auth: optional`). mTLS (`required`) is the
+  preferred target once per-device client certificates are provisioned.
+- Graylog/OpenSearch/MongoDB internal transport hardening is tracked in
+  issue #6; the UI is reachable only through the SSH-encrypted tunnel on bob's
+  loopback.
+
 ## Prerequisites
 
-- k3s installed on `bob` with `--data-dir /srv/lab/k3s` (ZFS) and default
+- k3s installed on `bob` with `--data-dir /srv/lab/k3s` (ZFS) and the default
   local-path storage class.
-- Namespace `logging` and Secret `graylog-secrets` created out of band (never
-  committed to Git):
+- Kubernetes secret `graylog-syslog-tls` (server cert/key + CA) created out of
+  band by `gen-pki.sh` — never commit private keys to Git.
+- Kubernetes secret `graylog-secrets` (Graylog password secret + admin password
+  SHA-2 hash) created out of band:
 
 ```bash
 sudo kubectl apply -f 00-namespace.yaml
+bash gen-pki.sh
 sudo kubectl -n logging create secret generic graylog-secrets \
   --from-literal=graylog-password-secret="$(openssl rand -hex 32)" \
   --from-literal=graylog-root-password-sha2="$(printf '%s' "$GRAYLOG_ADMIN_PASSWORD" | sha256sum | cut -d' ' -f1)"
 ```
 
-`$GRAYLOG_ADMIN_PASSWORD` is the chosen admin password for the `admin` user
-(stored on bob outside Git).
+The admin password is stored only on bob at `/home/cave/graylog-admin-password`
+(mode 600). The host PKI lives at `/srv/lab/graylog-pki/` (root-only, mode 700);
+the public CA certificate for clients/devices is at `/srv/lab/graylog-ca.crt`.
 
 ## Apply
 
@@ -36,7 +59,7 @@ All services are ClusterIP; no public listeners are created.
 | Service | Port | Purpose |
 |---|---|---|
 | `graylog` | 9000/tcp | Graylog web UI + REST API (reachable via loopback port-forward / SSH tunnel) |
-| `graylog-syslog` | 514/udp+tcp, 1514/udp+tcp | Syslog input for lab devices, via externalIP `172.20.32.1` (bob's containerlab management bridge gateway) |
+| `graylog-syslog` | 6514/tcp | Syslog-over-TLS input for lab devices, via externalIP `172.20.32.1` (bob's containerlab management bridge gateway) |
 | `opensearch` | 9200/tcp | Search index backing store |
 | `mongodb` | 27017/tcp | Graylog metadata store |
 
@@ -48,18 +71,48 @@ ssh -L 9000:127.0.0.1:9000 cave@10.2.0.3
 # then open http://127.0.0.1:9000/
 ```
 
-## Syslog inputs
+## Syslog-over-TLS input
 
-Create the syslog inputs once in Graylog (persisted in MongoDB):
+The Graylog input `Syslog TLS - srv6ispcourse lab` is a `Syslog TCP` input
+bound to `0.0.0.0:6514` with:
 
-- Syslog UDP, bind `0.0.0.0:1514`
-- Syslog TCP, bind `0.0.0.0:1514`
+- `tls_enable: true`
+- `tls_cert_file: /etc/graylog/tls/tls.crt`
+- `tls_key_file: /etc/graylog/tls/tls.key`
+- `tls_client_auth: optional`
+- `tls_client_auth_cert_file: /etc/graylog/tls/ca.crt`
 
-Lab devices send to `172.20.32.1:514` (or `:1514`), which the
-`graylog-syslog` service maps to the Graylog pod on port 1514.
+It is persisted in MongoDB; the plaintext UDP/TCP inputs were removed. Lab
+devices send RFC 5425 syslog over TLS to `172.20.32.1:6514` and trust
+`/srv/lab/graylog-ca.crt` (server certificate SAN includes `172.20.32.1`,
+`graylog`, and in-cluster service names).
+
+## Verify
+
+On `bob`:
+
+```bash
+# TLS 1.3 and TLS 1.2 with strong ECDHE+AEAD cipher
+echo | openssl s_client -connect 172.20.32.1:6514 \
+  -CAfile /srv/lab/graylog-ca.crt -verify_ip 172.20.32.1 \
+  -verify_return_error -tls1_3
+
+# weak cipher must fail with a handshake failure
+echo | openssl s_client -connect 172.20.32.1:6514 \
+  -CAfile /srv/lab/graylog-ca.crt -tls1_2 -cipher ECDHE-RSA-AES128-SHA
+
+# send a test message over TLS
+NOW=$(date -u '+%b %d %H:%M:%S')
+printf '<13>%s TEST-HOST test: hello over TLS\n' "$NOW" | \
+  openssl s_client -connect 172.20.32.1:6514 \
+  -CAfile /srv/lab/graylog-ca.crt -verify_ip 172.20.32.1 \
+  -verify_return_error -quiet
+```
+
+Search `source:TEST-HOST` in Graylog (or the REST API) to confirm delivery.
 
 ## Device configuration work
 
-Configuring the lab devices (XRd P/PE, IOL CEs, OSL-CORE1-SW, jump PC) to send
-syslog to Graylog is tracked as issues on
+Configuring the lab devices to use syslog over TLS (XRd P/PE, IOL CEs,
+OSL-CORE1-SW, jump PC) is tracked as issues on
 <https://github.com/darrenstarr/srv6ispcourse>.

@@ -44,7 +44,7 @@ instance.
 | `labs/srv6ispcourse/` | Generated containerlab lab directory incl. `srv6ispcourse.clab.yml.annotations.json` (saved TopoViewer positions for all 69 nodes); synced to `/home/cave/.clab/srv6ispcourse` on `bob` |
 | `labs/srv6ispcourse/xrd-wrapper/` | Wrapper image `srv6ispcourse/xrd-cp:27.1.1.20I` adding `XR_BOOT_DELAY` sleep before XRd init |
 | `labs/srv6ispcourse/jump-pc/` | Debian 12 jump PC Dockerfile/entrypoint/authorized_keys/ssh_config |
-| `infra/k8s/graylog/` | Kubernetes manifests for the Graylog + OpenSearch + MongoDB development log stack (k3s on `bob`, namespace `logging`) |
+| `infra/k8s/graylog/` | Kubernetes manifests + TLS PKI generator for the Graylog + OpenSearch + MongoDB development log stack (k3s on `bob`, namespace `logging`; syslog-over-TLS `172.20.32.1:6514`) |
 | `docs/` | Design, topology, addressing, management, deployment, course outline, verification evidence |
 
 **Generated files must not be hand-edited.** Change the generator, re-run the full
@@ -168,6 +168,46 @@ generators, always write LF (`newline="\n"`) or normalize like `build_lab.py` do
 
 ---
 
+## 4.1 Security intent — encryption and cryptographic agility (2026-12-22)
+
+These rules override convenience and platform defaults. Apply them to every new
+design, generator change or host/service change.
+
+1. **Intent before configuration.** State the security property we require
+   (confidentiality, integrity, peer authentication, forward secrecy/key
+   exchange strength) before picking the Cisco/OS feature or syntax. The
+   configuration is derived from the intent, never from whatever a vendor
+   default or software patch currently leaves enabled.
+2. **Favour the most heavily encrypted method available.** Use mTLS/TLS/SSH
+   rather than plaintext: syslog-over-TLS (RFC 5425, port 6514) instead of
+   UDP/TCP 514, HTTPS instead of HTTP, SSH keys instead of passwords. Where a
+   service is reachable only over loopback/an SSH tunnel, the tunnel provides
+   the transport encryption; do not add a new plaintext network listener.
+3. **Configure crypto explicitly, not by default.** In templates/generators:
+   prefer TLS 1.3, minimum TLS 1.2 with ephemeral ECDHE key exchange
+   (X25519/P-384) and AEAD ciphers (AES-GCM/ChaCha20), SHA-256+ signatures.
+   Never enable DES, 3DES, SHA-1, CBC-SHA1, static RSA key exchange, DH groups
+   below 2048, or TLS 1.0/1.1. Configure device profiles/security templates
+   explicitly (TLS version, ciphers, key-exchange groups, signature
+   algorithms) rather than relying on image defaults.
+4. **Cisco patches change capabilities, not configurations.** A software upgrade
+   that adds stronger support does not change existing running configuration.
+   Treat security parameters as declared intent and re-verify them on every
+   platform/config change; do not copy legacy crypto configs forward. Verify
+   negotiated parameters after deployment (e.g. `openssl s_client`,
+   `nmap --script ssl-enum-ciphers`, device `show` commands) and record the
+   evidence.
+5. **No silent downgrade.** If a platform cannot meet the stated intent, stop
+   and record the gap as an issue (or a time-boxed exception with evidence and
+   compensating controls). Do not silently fall back to plaintext or weak
+   crypto; plaintext is only acceptable inside an SSH tunnel/loopback or under
+   an explicit approved exception.
+6. **Key custody.** Private keys/CA material never go in Git. Store them on the
+   host outside the repo (e.g. `/srv/lab/graylog-pki`, root 700) and commit only
+   the generation script/public CA certificate where needed for provisioning.
+
+---
+
 ## 5. Network design summary (see `docs/network-design.md`, `docs/topology.md`)
 
 - **Mesh algorithm**: Haversine great-circle distances between 18 PoP coordinates;
@@ -243,14 +283,35 @@ its own issue/project tooling (currently none).
       (see `docs/verification.md`).
 - [x] Development log stack: k3s v1.37.4 on `bob` (data on ZFS `/srv/lab/k3s`) with
       Graylog 6.3.15 + OpenSearch 2.19.9 + MongoDB 7.0 in namespace `logging`;
-      syslog endpoint `172.20.32.1:514` (UDP/TCP) on the lab management bridge.
-      Issues #1-#5 track device syslog config, Graylog stream/retention, and docs.
+      syslog-over-TLS (RFC 5425) endpoint `172.20.32.1:6514` on the lab management
+      bridge, lab CA at `/srv/lab/graylog-ca.crt` (public; keys host-only).
+      Issues #1-#6 track device TLS syslog config, Graylog stream/retention,
+      internal TLS hardening, and docs.
 - [ ] Future course modules: IPv6 customer VPNs, EVPN, Flex-Algo, MACsec, netem latency
       impairment, site-failure experiments, CE Linux hosts, real IOS-XE CE images.
 
 ---
 
 ## 8. Progress Log
+
+### 2026-12-22 — Encryption-first policy; Graylog syslog over TLS
+- Added §4.1 security intent: intent before configuration, strongest available
+  encryption, explicit TLS 1.3/1.2 + ECDHE + AEAD configuration, no DES/SHA-1/
+  weak crypto, verify negotiated parameters after Cisco changes, no silent
+  downgrade, keys never in Git.
+- Replaced the plaintext Graylog syslog inputs and Service ports (514/1514)
+  with the RFC 5425 `Syslog TLS - srv6ispcourse lab` input on port 6514;
+  `graylog-syslog` now exposes only `172.20.32.1:6514/tcp`.
+- Added `infra/k8s/graylog/gen-pki.sh`: RSA 4096/SHA-384 lab CA, server cert
+  (SANs `graylog*` and `172.20.32.1`/`127.0.0.1`) and client cert; host PKI at
+  `/srv/lab/graylog-pki` (root 700), public CA at `/srv/lab/graylog-ca.crt`,
+  Kubernetes secret `graylog-syslog-tls`.
+- Restricted Graylog JVM TLS to TLS 1.3/1.2, X25519/P-384 key exchange and
+  AEAD ECDHE suites. Verified TLS 1.3 (TLS_AES_256_GCM_SHA384), TLS 1.2
+  (ECDHE-RSA-AES256-GCM-SHA384, verify OK), TLS 1.1/CBC-SHA1 rejected, and a
+  test syslog message delivered over TLS and searchable in Graylog.
+- Updated issues #1-#3/#5 with the TLS intent and endpoint; filed issue #6 to
+  harden Graylog/OpenSearch/MongoDB internal transport and Graylog HTTPS.
 
 ### 2026-12-22 — Graylog development stack on k3s (`bob`)
 - Installed k3s `v1.37.4+k3s1` on `bob` beside Docker/containerlab with
