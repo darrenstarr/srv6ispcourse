@@ -4,7 +4,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
       openssh-server openssh-client sshpass sudo iproute2 iputils-ping \
       tcpdump curl vim-tiny less procps ca-certificates python3 jq \
-      netcat-openbsd && rm -rf /var/lib/apt/lists/*
+      netcat-openbsd rsyslog rsyslog-gnutls && rm -rf /var/lib/apt/lists/*
 RUN useradd -m -u 1001 -s /bin/bash cave \
     && echo 'cave:Minions12345' | chpasswd \
     && echo 'cave ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/cave \
@@ -15,12 +15,16 @@ RUN useradd -m -u 1001 -s /bin/bash cave \
     && sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
 COPY authorized_keys /home/cave/.ssh/authorized_keys
 COPY ssh_config /etc/ssh/ssh_config.d/20-srv6lab.conf
+COPY rsyslog.conf /etc/rsyslog.conf
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chown -R cave:cave /home/cave \
     && chmod 700 /home/cave/.ssh \
     && chmod 600 /home/cave/.ssh/authorized_keys \
     && chown root:root /etc/ssh/ssh_config.d/20-srv6lab.conf \
     && chmod 644 /etc/ssh/ssh_config.d/20-srv6lab.conf \
+    && chown root:root /etc/rsyslog.conf \
+    && chmod 644 /etc/rsyslog.conf \
+    && mkdir -p /var/spool/rsyslog \
     && chmod +x /usr/local/bin/entrypoint.sh
 EXPOSE 22
 CMD ["/usr/local/bin/entrypoint.sh"]

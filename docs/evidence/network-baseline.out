@@ -2,31 +2,31 @@
 ping ok=36 bad=0
 === XRd IS-IS & SRv6 check ===
 -- OSL-CORE1-P1 IS-IS neighbors
-OSL-CORE1-P2        Gi0/0/0/3              *PtoP*         Up    29       L2   Capable  
-OSL-CORE2-P1        Gi0/0/0/1              *PtoP*         Up    29       L2   Capable  
-OSL-PE3-2           Gi0/0/0/2              *PtoP*         Up    27       L2   Capable  
-HAM-PE1-1           Gi0/0/0/0              *PtoP*         Up    28       L2   Capable  
+OSL-CORE1-P2        Gi0/0/0/3              *PtoP*         Up    24       L2   Capable
+OSL-CORE2-P1        Gi0/0/0/1              *PtoP*         Up    27       L2   Capable
+OSL-PE3-2           Gi0/0/0/2              *PtoP*         Up    28       L2   Capable
+HAM-PE1-1           Gi0/0/0/0              *PtoP*         Up    22       L2   Capable
 Total neighbor count: 4
 -- BGO-CORE1-P1 IS-IS neighbors
-BGO-CORE1-P2        Gi0/0/0/2              *PtoP*         Up    26       L2   Capable  
-RJU-PE1-2           Gi0/0/0/1              *PtoP*         Up    26       L2   Capable  
-BGO-PE1-1           Gi0/0/0/0              *PtoP*         Up    26       L2   Capable  
+BGO-CORE1-P2        Gi0/0/0/2              *PtoP*         Up    27       L2   Capable
+RJU-PE1-2           Gi0/0/0/1              *PtoP*         Up    26       L2   Capable
+BGO-PE1-1           Gi0/0/0/0              *PtoP*         Up    27       L2   Capable
 Total neighbor count: 3
 -- TRD-CORE1-P1 IS-IS neighbors
-TRD-CORE1-P2        Gi0/0/0/2              *PtoP*         Up    20       L2   Capable  
-HAM-PE1-2           Gi0/0/0/0              *PtoP*         Up    23       L2   Capable  
-NAM-PE1-1           Gi0/0/0/1              *PtoP*         Up    24       L2   Capable  
+TRD-CORE1-P2        Gi0/0/0/2              *PtoP*         Up    25       L2   Capable
+HAM-PE1-2           Gi0/0/0/0              *PtoP*         Up    23       L2   Capable
+NAM-PE1-1           Gi0/0/0/1              *PtoP*         Up    24       L2   Capable
 Total neighbor count: 3
 === CE-to-CE customer ping checks (via CE console) ===
 -- CE-NGRID-OSL1 -> 10.10.0.8
-Success rate is 100 percent (3/3), round-trip min/avg/max = 8/9/12 msConnection to 172.20.32.119 closed by remote host.
+Success rate is 100 percent (3/3), round-trip min/avg/max = 8/12/18 ms
 -- CE-NGRID-OSL1 -> 10.10.0.3
-Success rate is 100 percent (3/3), round-trip min/avg/max = 9/11/13 msConnection to 172.20.32.119 closed by remote host.
+Success rate is 100 percent (3/3), round-trip min/avg/max = 5/6/7 msConnection to 172.20.32.119 closed by remote host.
 -- CE-NGRID-OSL1 -> 10.10.0.2
-Success rate is 100 percent (3/3), round-trip min/avg/max = 1/1/3 msConnection to 172.20.32.119 closed by remote host.
+Success rate is 100 percent (3/3), round-trip min/avg/max = 2/8/18 ms
 -- CE-HYDRO-KVI -> 10.10.0.5
-Success rate is 100 percent (3/3), round-trip min/avg/max = 6/8/11 msConnection to 172.20.32.127 closed by remote host.
+Success rate is 100 percent (3/3), round-trip min/avg/max = 7/8/9 msConnection to 172.20.32.127 closed by remote host.
 -- CE-NTNU-1 -> 10.10.0.2
-Success rate is 100 percent (3/3), round-trip min/avg/max = 4/5/6 msConnection to 172.20.32.101 closed by remote host.
+Success rate is 100 percent (3/3), round-trip min/avg/max = 2/3/4 msConnection to 172.20.32.101 closed by remote host.
 -- CE-UIT-1 -> 10.10.0.2
 Success rate is 100 percent (3/3), round-trip min/avg/max = 2/2/3 msConnection to 172.20.32.117 closed by remote host.

@@ -25,7 +25,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 TOPO = json.loads((ROOT / "data" / "topology.json").read_text(encoding="utf-8"))
 LAB_DIR = ROOT / "labs" / "srv6ispcourse"
 XR_IMAGE = "srv6ispcourse/xrd-cp:27.1.1.20I"
-IOL_IMAGE = "vrnetlab/cisco_iol:17.12.01"
+IOL_IMAGE = "vrnetlab/cisco_iol:17.15.01"
 IOL_L2_IMAGE = "labdeploy/cisco-iol-l2:17.15.01"
 PC_IMAGE = "srv6ispcourse/jump-pc:debian12"
 LAB = TOPO["lab"]
@@ -49,6 +49,14 @@ def rsa_key_hash() -> str:
     line = rsa_pub_line()
     blob = base64.b64decode(line.split()[1])
     return hashlib.md5(blob).hexdigest().upper()
+
+
+def graylog_ca_sha1() -> str:
+    """SHA-1 fingerprint of the public lab CA certificate (required by IOS-XE trustpoints)."""
+    pem = (ROOT / "infra" / "k8s" / "graylog" / "graylog-ca.crt").read_text(encoding="utf-8")
+    body = "".join(line.strip() for line in pem.splitlines() if not line.startswith("-----"))
+    der = base64.b64decode(body)
+    return hashlib.sha1(der).hexdigest().upper()
 
 
 def mkdir(p: pathlib.Path) -> None:
@@ -98,6 +106,24 @@ def xrd_config(router: dict) -> str:
         "ssh server v2",
         "ssh server username cave",
         f" keystring {rsa}",
+        "!",
+        "domain ipv4 host graylog.logging.svc.cluster.local 172.20.32.1",
+        "!",
+        "crypto ca trustpoint GRAYLOG_CA",
+        " enrollment terminal",
+        " crl optional",
+        "!",
+        "logging tls-server GRAYLOG",
+        " vrf default",
+        " min-version tls1.2",
+        " max-version tls1.3",
+        " severity informational",
+        " trustpoint GRAYLOG_CA",
+        " tls-hostname graylog.logging.svc.cluster.local",
+        " source-interface MgmtEth0/RP0/CPU0/0",
+        "!",
+        "logging trap informational",
+        f"logging hostnameprefix {name}",
         "!",
         "route-policy PASS",
         " pass",
@@ -257,6 +283,31 @@ def xrd_config(router: dict) -> str:
     return "\n".join(lines)
 
 
+def iol_tls_logging_lines() -> list[str]:
+    """IOS-XE 17.15 syslog-over-TLS configuration (RFC 5425) for the IOL-L2 switch.
+
+    Only the IOL-L2 image (OSL-CORE1-SW) supports `logging tls-profile` /
+    `logging host ... transport tls`.  The IOL L3 image used for the 31 CE
+    routers (vrnetlab/cisco_iol:17.15.01, IOS-XE 17.15.1) does not implement
+    those commands; see issue #2.  Never fall back to plaintext syslog there.
+    """
+    return [
+        "crypto pki trustpoint GRAYLOG_CA",
+        " enrollment terminal",
+        " revocation-check none",
+        f" fingerprint {graylog_ca_sha1()}",
+        "!",
+        "logging tls-profile GRAYLOG",
+        " tls-version TLSv1.2",
+        " ciphersuite ecdhe-rsa-aes-gcm-sha2",
+        "!",
+        "logging host 172.20.32.1 vrf clab-mgmt transport tls profile GRAYLOG",
+        "logging origin-id hostname",
+        "logging trap informational",
+        "!",
+    ]
+
+
 def ce_config(ce: dict) -> str:
     lines: list[str] = [
         f"hostname {ce['name']}",
@@ -268,6 +319,7 @@ def ce_config(ce: dict) -> str:
         f"  key-hash ssh-rsa {rsa_key_hash()}",
         " exit",
         "!",
+        # IOL L3 CEs have no TLS syslog support; no plaintext fallback (issue #2).
         "interface Loopback0",
         f" ip address {ce['loopback0']} 255.255.255.255",
         "!",
@@ -301,43 +353,44 @@ def ce_config(ce: dict) -> str:
 
 
 def switch_config() -> str:
-    return textwrap.dedent(
-        f"""\
-        !
-        hostname OSL-CORE1-SW
-        !
-        username cave privilege 15 secret {PASSWD}
-        ip ssh pubkey-chain
-         username cave
-          key-hash ssh-rsa {rsa_key_hash()}
-         exit
-        ip ssh version 2
-        crypto key generate rsa modulus 2048
-        line vty 0 4
-         login local
-         transport input ssh
-        !
-        interface Ethernet0/1
-         description OSL-CORE1-PC (jump host)
-         switchport mode access
-         switchport access vlan 1
-         no shutdown
-        !
-        interface Ethernet0/2
-         description spare
-         switchport mode access
-         switchport access vlan 1
-         no shutdown
-        !
-        interface Ethernet0/3
-         description spare
-         switchport mode access
-         switchport access vlan 1
-         no shutdown
-        !
-        end
-        """
-    )
+    lines: list[str] = [
+        "!",
+        "hostname OSL-CORE1-SW",
+        "!",
+        f"username cave privilege 15 secret {PASSWD}",
+        "ip ssh pubkey-chain",
+        " username cave",
+        f"  key-hash ssh-rsa {rsa_key_hash()}",
+        " exit",
+        *iol_tls_logging_lines(),
+        "ip ssh version 2",
+        "crypto key generate rsa modulus 2048",
+        "line vty 0 4",
+        " login local",
+        " transport input ssh",
+        "!",
+        "interface Ethernet0/1",
+        " description OSL-CORE1-PC (jump host)",
+        " switchport mode access",
+        " switchport access vlan 1",
+        " no shutdown",
+        "!",
+        "interface Ethernet0/2",
+        " description spare",
+        " switchport mode access",
+        " switchport access vlan 1",
+        " no shutdown",
+        "!",
+        "interface Ethernet0/3",
+        " description spare",
+        " switchport mode access",
+        " switchport access vlan 1",
+        " no shutdown",
+        "!",
+        "end",
+        "",
+    ]
+    return "\n".join(lines)
 
 
 def jump_pc_ssh_config() -> str:
@@ -544,6 +597,9 @@ def emit_clab_yaml(pos: dict[str, tuple[int, int]]) -> str:
         "      binds:",
         "        - ../srv6ispcourse-secrets/id_rsa:/home/cave/.ssh/id_rsa:ro",
         "        - ../srv6ispcourse-secrets/id_ed25519:/home/cave/.ssh/id_ed25519:ro",
+        "        - /srv/lab/graylog-ca.crt:/etc/rsyslog.d/graylog-ca.crt:ro",
+        "        - /srv/lab/graylog-pki/client.crt:/etc/rsyslog.d/client.crt:ro",
+        "        - /srv/lab/graylog-pki/client.key:/etc/rsyslog.d/client.key:ro",
         "      exec:",
         "        - ip link set eth1 up",
         "      labels:",
@@ -692,7 +748,7 @@ def main() -> None:
         RUN apt-get update && apt-get install -y --no-install-recommends \\
               openssh-server openssh-client sshpass sudo iproute2 iputils-ping \\
               tcpdump curl vim-tiny less procps ca-certificates python3 jq \\
-              netcat-openbsd && rm -rf /var/lib/apt/lists/*
+              netcat-openbsd rsyslog rsyslog-gnutls && rm -rf /var/lib/apt/lists/*
         RUN useradd -m -u 1001 -s /bin/bash cave \\
             && echo 'cave:Minions12345' | chpasswd \\
             && echo 'cave ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/cave \\
@@ -703,17 +759,62 @@ def main() -> None:
             && sed -i 's/^#\\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
         COPY authorized_keys /home/cave/.ssh/authorized_keys
         COPY ssh_config /etc/ssh/ssh_config.d/20-srv6lab.conf
+        COPY rsyslog.conf /etc/rsyslog.conf
         COPY entrypoint.sh /usr/local/bin/entrypoint.sh
         RUN chown -R cave:cave /home/cave \\
             && chmod 700 /home/cave/.ssh \\
             && chmod 600 /home/cave/.ssh/authorized_keys \\
             && chown root:root /etc/ssh/ssh_config.d/20-srv6lab.conf \\
             && chmod 644 /etc/ssh/ssh_config.d/20-srv6lab.conf \\
+            && chown root:root /etc/rsyslog.conf \\
+            && chmod 644 /etc/rsyslog.conf \\
+            && mkdir -p /var/spool/rsyslog \\
             && chmod +x /usr/local/bin/entrypoint.sh
         EXPOSE 22
         CMD ["/usr/local/bin/entrypoint.sh"]
         """
     )
+    rsyslog_conf = textwrap.dedent(
+        """\
+        # Forward local logs (including sshd auth) to Graylog over RFC 5425 syslog-over-TLS.
+        # CA + client certificate/key are bind-mounted read-only from the lab host;
+        # private key material is never baked into the image or committed to Git.
+        # TLS intent: server enforces TLS 1.3 preferred / TLS 1.2 minimum with
+        # ECDHE + AEAD suites; client verifies the server certificate (x509/name)
+        # against the lab CA and presents the lab client certificate (mTLS).
+        module(load="imuxsock" SysSock.Name="/dev/log")
+        global(
+          workDirectory="/var/spool/rsyslog"
+          DefaultNetstreamDriver="gtls"
+          DefaultNetstreamDriverCAFile="/etc/rsyslog.d/graylog-ca.crt"
+          DefaultNetstreamDriverCertFile="/etc/rsyslog.d/client.crt"
+          DefaultNetstreamDriverKeyFile="/etc/rsyslog.d/client.key"
+          LocalHostName="OSL-CORE1-PC"
+        )
+        *.* action(
+          type="omfwd"
+          target="172.20.32.1"
+          port="6514"
+          protocol="tcp"
+          StreamDriver="gtls"
+          StreamDriverMode="1"
+          StreamDriverAuthMode="x509/name"
+          StreamDriverPermittedPeers="graylog.logging.svc.cluster.local"
+          TCP_Framing="octet-counted"
+          Template="RSYSLOG_SyslogProtocol23Format"
+          queue.type="LinkedList"
+          queue.filename="graylog_fwd"
+          queue.maxdiskspace="100m"
+          action.resumeRetryCount="-1"
+        )
+        """
+    )
+    (LAB_DIR / "jump-pc" / "rsyslog.conf").write_text(
+        rsyslog_conf, encoding="utf-8", newline="\n"
+    )
+    old_rsyslog = LAB_DIR / "jump-pc" / "rsyslog-graylog.conf"
+    if old_rsyslog.exists():
+        old_rsyslog.unlink()
     (LAB_DIR / "jump-pc" / "Dockerfile").write_text(Dockerfile, encoding="utf-8", newline="\n")
     entrypoint = textwrap.dedent(
         """\
@@ -724,7 +825,14 @@ def main() -> None:
           chmod 700 /home/cave/.ssh 2>/dev/null || true
           chmod 600 /home/cave/.ssh/authorized_keys 2>/dev/null || true
         fi
-        exec /usr/sbin/sshd -D -e
+        # Start rsyslog first so /dev/log exists before sshd logs to syslog.
+        rsyslogd -n -i /run/rsyslogd.pid &
+        i=0
+        while [ ! -S /dev/log ] && [ "$i" -lt 50 ]; do
+          sleep 0.1
+          i=$((i + 1))
+        done
+        exec /usr/sbin/sshd -D
         """
     )
     (LAB_DIR / "jump-pc" / "entrypoint.sh").write_text(entrypoint, encoding="utf-8", newline="\n")

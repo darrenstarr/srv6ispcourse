@@ -20,6 +20,9 @@ topology:
       binds:
         - ../srv6ispcourse-secrets/id_rsa:/home/cave/.ssh/id_rsa:ro
         - ../srv6ispcourse-secrets/id_ed25519:/home/cave/.ssh/id_ed25519:ro
+        - /srv/lab/graylog-ca.crt:/etc/rsyslog.d/graylog-ca.crt:ro
+        - /srv/lab/graylog-pki/client.crt:/etc/rsyslog.d/client.crt:ro
+        - /srv/lab/graylog-pki/client.key:/etc/rsyslog.d/client.key:ro
       exec:
         - ip link set eth1 up
       labels:
@@ -657,7 +660,7 @@ topology:
     CE-NTNU-1:
       mgmt-ipv4: 172.20.32.101
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-NTNU-1.partial
       labels:
         topoViewer-role: router
@@ -669,7 +672,7 @@ topology:
     CE-NTNU-2:
       mgmt-ipv4: 172.20.32.102
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-NTNU-2.partial
       labels:
         topoViewer-role: router
@@ -681,7 +684,7 @@ topology:
     CE-STOLAV-1:
       mgmt-ipv4: 172.20.32.103
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-STOLAV-1.partial
       labels:
         topoViewer-role: router
@@ -693,7 +696,7 @@ topology:
     CE-STOLAV-2:
       mgmt-ipv4: 172.20.32.104
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-STOLAV-2.partial
       labels:
         topoViewer-role: router
@@ -705,7 +708,7 @@ topology:
     CE-UIO-1:
       mgmt-ipv4: 172.20.32.105
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-UIO-1.partial
       labels:
         topoViewer-role: router
@@ -717,7 +720,7 @@ topology:
     CE-UIO-2:
       mgmt-ipv4: 172.20.32.106
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-UIO-2.partial
       labels:
         topoViewer-role: router
@@ -729,7 +732,7 @@ topology:
     CE-UIB-1:
       mgmt-ipv4: 172.20.32.107
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-UIB-1.partial
       labels:
         topoViewer-role: router
@@ -741,7 +744,7 @@ topology:
     CE-UIB-2:
       mgmt-ipv4: 172.20.32.108
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-UIB-2.partial
       labels:
         topoViewer-role: router
@@ -753,7 +756,7 @@ topology:
     CE-UIS-1:
       mgmt-ipv4: 172.20.32.109
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-UIS-1.partial
       labels:
         topoViewer-role: router
@@ -765,7 +768,7 @@ topology:
     CE-UIS-2:
       mgmt-ipv4: 172.20.32.110
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-UIS-2.partial
       labels:
         topoViewer-role: router
@@ -777,7 +780,7 @@ topology:
     CE-UIA-1:
       mgmt-ipv4: 172.20.32.111
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-UIA-1.partial
       labels:
         topoViewer-role: router
@@ -789,7 +792,7 @@ topology:
     CE-UIA-2:
       mgmt-ipv4: 172.20.32.112
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-UIA-2.partial
       labels:
         topoViewer-role: router
@@ -801,7 +804,7 @@ topology:
     CE-NMBU-1:
       mgmt-ipv4: 172.20.32.113
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-NMBU-1.partial
       labels:
         topoViewer-role: router
@@ -813,7 +816,7 @@ topology:
     CE-NMBU-2:
       mgmt-ipv4: 172.20.32.114
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-NMBU-2.partial
       labels:
         topoViewer-role: router
@@ -825,7 +828,7 @@ topology:
     CE-GJOVIK-1:
       mgmt-ipv4: 172.20.32.115
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-GJOVIK-1.partial
       labels:
         topoViewer-role: router
@@ -837,7 +840,7 @@ topology:
     CE-GJOVIK-2:
       mgmt-ipv4: 172.20.32.116
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-GJOVIK-2.partial
       labels:
         topoViewer-role: router
@@ -849,7 +852,7 @@ topology:
     CE-UIT-1:
       mgmt-ipv4: 172.20.32.117
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-UIT-1.partial
       labels:
         topoViewer-role: router
@@ -861,7 +864,7 @@ topology:
     CE-UIT-2:
       mgmt-ipv4: 172.20.32.118
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-UIT-2.partial
       labels:
         topoViewer-role: router
@@ -873,7 +876,7 @@ topology:
     CE-NGRID-OSL1:
       mgmt-ipv4: 172.20.32.119
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-NGRID-OSL1.partial
       labels:
         topoViewer-role: router
@@ -885,7 +888,7 @@ topology:
     CE-NGRID-OSL2:
       mgmt-ipv4: 172.20.32.120
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-NGRID-OSL2.partial
       labels:
         topoViewer-role: router
@@ -897,7 +900,7 @@ topology:
     CE-NGRID-TRD1:
       mgmt-ipv4: 172.20.32.121
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-NGRID-TRD1.partial
       labels:
         topoViewer-role: router
@@ -909,7 +912,7 @@ topology:
     CE-NGRID-TRD2:
       mgmt-ipv4: 172.20.32.122
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-NGRID-TRD2.partial
       labels:
         topoViewer-role: router
@@ -921,7 +924,7 @@ topology:
     CE-NGRID-BGO1:
       mgmt-ipv4: 172.20.32.123
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-NGRID-BGO1.partial
       labels:
         topoViewer-role: router
@@ -933,7 +936,7 @@ topology:
     CE-NGRID-SVG1:
       mgmt-ipv4: 172.20.32.124
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-NGRID-SVG1.partial
       labels:
         topoViewer-role: router
@@ -945,7 +948,7 @@ topology:
     CE-NGRID-SUN1:
       mgmt-ipv4: 172.20.32.125
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-NGRID-SUN1.partial
       labels:
         topoViewer-role: router
@@ -957,7 +960,7 @@ topology:
     CE-NGRID-ALT1:
       mgmt-ipv4: 172.20.32.126
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-NGRID-ALT1.partial
       labels:
         topoViewer-role: router
@@ -969,7 +972,7 @@ topology:
     CE-HYDRO-KVI:
       mgmt-ipv4: 172.20.32.127
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-HYDRO-KVI.partial
       labels:
         topoViewer-role: router
@@ -981,7 +984,7 @@ topology:
     CE-HYDRO-TON:
       mgmt-ipv4: 172.20.32.128
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-HYDRO-TON.partial
       labels:
         topoViewer-role: router
@@ -993,7 +996,7 @@ topology:
     CE-HYDRO-AUR:
       mgmt-ipv4: 172.20.32.129
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-HYDRO-AUR.partial
       labels:
         topoViewer-role: router
@@ -1005,7 +1008,7 @@ topology:
     CE-HYDRO-SIM:
       mgmt-ipv4: 172.20.32.130
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-HYDRO-SIM.partial
       labels:
         topoViewer-role: router
@@ -1017,7 +1020,7 @@ topology:
     CE-HYDRO-SVA:
       mgmt-ipv4: 172.20.32.131
       kind: cisco_iol
-      image: vrnetlab/cisco_iol:17.12.01
+      image: vrnetlab/cisco_iol:17.15.01
       startup-config: configs/ce/CE-HYDRO-SVA.partial
       labels:
         topoViewer-role: router

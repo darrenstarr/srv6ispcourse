@@ -1,0 +1,40 @@
+2026-12-22 — Graylog syslog-over-TLS source verification (bob)
+
+Graylog stack: namespace logging, Graylog 6.3.15 / OpenSearch 2.19.9 / MongoDB 7.0
+Service graylog-syslog: externalIP 172.20.32.1, port 6514/tcp only (TLS)
+Input: "Syslog TLS - srv6ispcourse lab" (id 6b2a6384106a6c1321191955), tls_enable=true
+Index set: srv6ispcourse (id 6b2a6e929485a42803585a25), writable=true,
+  daily rotation P1D, deletion retention max_number_of_indices=30 (1 shard, 0 replicas)
+Stream: srv6ispcourse (id 6b2a6ea79485a42803585a40), disabled=false,
+  matching_type=AND, remove_matches_from_default_stream=true,
+  rule gl2_source_input EXACT 6b2a6384106a6c1321191955,
+  routed to index set 6b2a6e929485a42803585a25
+Dashboard: "srv6ispcourse - Device Logs" (id 6b2a6eae9485a42803585a62),
+  cloned from built-in Sources dashboard
+Extractor: "strip trailing colon from IOL syslog source" (regex ^(.*):$ on source)
+
+REST verification (GET /api/search/messages, fields=source,timestamp,streams):
+- XRd P/PE routers: 36/36 sources present in stream srv6ispcourse
+  (all names from data/topology.json routers list; bad=[])
+- OSL-CORE1-SW: present in stream srv6ispcourse, latest observed 2026-12-22T13:12:08Z
+- OSL-CORE1-PC: SSH password login to 172.20.32.250 generated sshd logs,
+  present in stream srv6ispcourse (example timestamp 2026-12-22T13:21:06.354Z)
+- Non-input messages in stream srv6ispcourse: 0
+- Graylog internal source messages in stream srv6ispcourse: 0
+- Lab messages are removed from Default Stream for new messages
+  (remove_matches_from_default_stream=true; historical pre-resume messages remain)
+
+TLS endpoint verification (openssl s_client, see graylog-tls.out):
+- TLS 1.3: TLS_AES_256_GCM_SHA384, verify return code 0 (ok)
+- TLS 1.2: ECDHE-RSA-AES256-GCM-SHA384, verify return code 0 (ok)
+- TLS 1.2 ECDHE-RSA-AES128-SHA (CBC-SHA1) rejected: handshake failure alert
+- TLS 1.1 rejected: no protocols available
+
+Device CA provisioning:
+- provision_syslog_ca.py run on bob after boot: SUMMARY total=37 imported=36
+  skipped=1 failed=0 (all 36 XRd routers re-imported/confirmed; OSL-CORE1-SW
+  already trusted and skipped). The interactive "Do you accept this
+  certificate? [yes/no]" prompt must be answered yes; otherwise syslogd
+  reports "Failed to find the issuer CA certificate".
+- 31 IOL L3 CEs: TLS syslog commands not supported by the image; no plaintext
+  fallback configured (see graylog-iol-ce-gap.txt and issue #2).

@@ -6,6 +6,19 @@ ip ssh pubkey-chain
  username cave
   key-hash ssh-rsa 441AEA5EF8C5C0788166D39205F38EB6
  exit
+crypto pki trustpoint GRAYLOG_CA
+ enrollment terminal
+ revocation-check none
+ fingerprint 04C6BF7E586D2ABA7DB83E55EE7E2E747DFDB782
+!
+logging tls-profile GRAYLOG
+ tls-version TLSv1.2
+ ciphersuite ecdhe-rsa-aes-gcm-sha2
+!
+logging host 172.20.32.1 vrf clab-mgmt transport tls profile GRAYLOG
+logging origin-id hostname
+logging trap informational
+!
 ip ssh version 2
 crypto key generate rsa modulus 2048
 line vty 0 4

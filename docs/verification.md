@@ -4,7 +4,7 @@
 **Lab host:** `bob` (`cave@10.2.0.3`)
 **Lab:** `srv6ispcourse` deployed through clab-api (`POST /api/v1/labs/srv6ispcourse/deploy`)
 **Image state:** 36 XRd wrapper (`srv6ispcourse/xrd-cp:27.1.1.20I` built from
-`sbezverk/xrd-control-plane:27.1.1.20I`), 31 IOL CE (`vrnetlab/cisco_iol:17.12.01`),
+`sbezverk/xrd-control-plane:27.1.1.20I`), 31 IOL CE (`vrnetlab/cisco_iol:17.15.01`),
 1 IOL-L2 switch (`labdeploy/cisco-iol-l2:17.15.01`), 1 Debian 12 jump PC
 (`srv6ispcourse/jump-pc:debian12`).
 
@@ -96,3 +96,60 @@ Full transcript: `docs/evidence/network-baseline.out`.
 - The baseline includes IPv4 customer VPNs over SRv6; IPv6 VPNs, EVPN, Flex-Algo,
   MACsec, latency impairment and site-failure exercises are proposed course modules
   (`docs/course-outline.md`).
+
+## 7. Graylog syslog over TLS (2026-12-22)
+
+Graylog 6.3.15 + OpenSearch 2.19.9 + MongoDB 7.0 run in namespace `logging`
+on the k3s cluster on bob; `graylog-syslog` exposes only
+`172.20.32.1:6514/tcp` (no UDP/TCP 514/1514). Details are in `docs/graylog.md`.
+
+- **TLS endpoint** (`docs/evidence/graylog-tls.out`): TLS 1.3 negotiated
+  `TLS_AES_256_GCM_SHA384` and TLS 1.2 negotiated
+  `ECDHE-RSA-AES256-GCM-SHA384`, both `Verify return code: 0 (ok)` against
+  `/srv/lab/graylog-ca.crt`; TLS 1.2 CBC-SHA1 (`ECDHE-RSA-AES128-SHA`) was
+  rejected with a handshake failure alert and TLS 1.1 had no protocol
+  available.
+- **XRd P/PE routers (issue #1)**: generator emits explicit syslog-over-TLS
+  config (domain host, trustpoint `GRAYLOG_CA`, `logging tls-server GRAYLOG`
+  TLS 1.2–1.3, `MgmtEth0/RP0/CPU0/0`, hostname prefix); CA imported and
+  confirmed with `yes` via `scripts/provision_syslog_ca.py`. **36/36 XRd
+  routers** deliver messages over TLS and are present in Graylog with their
+  router hostnames in the dedicated `srv6ispcourse` stream
+  (`docs/evidence/graylog-sources.txt`).
+- **IOL CE / switch (issue #2)**: the IOL-L2 switch (`OSL-CORE1-SW`) supports
+  TLS syslog and delivers messages over TLS to Graylog (source
+  `OSL-CORE1-SW`, stream `srv6ispcourse`). The 31 IOL L3 CE routers use
+  IOS-XE 17.15.1 which rejects `logging tls-profile` and
+  `logging host ... transport tls` (`% Unrecognized command`,
+  `docs/evidence/graylog-iol-ce-gap.txt`); no plaintext fallback is
+  configured (local console/buffer logging only) and the platform gap is
+  recorded in issue #2.
+- **Jump PC (issue #3)**: Debian 12 image rebuilt with rsyslog +
+  rsyslog-gnutls; `omfwd`/`gtls` forwards to `172.20.32.1:6514` with
+  `x509/name` server verification against the mounted lab CA and mTLS using
+  the host-only client certificate/key (bind-mounted read-only). An SSH
+  password login to `172.20.32.250` produced sshd messages in Graylog with
+  source `OSL-CORE1-PC` in stream `srv6ispcourse`
+  (`docs/evidence/graylog-sources.txt`).
+- **Stream / retention / dashboard (issue #4)**: `bootstrap_graylog.py`
+  idempotently maintains the TLS input, the IOL trailing-colon source
+  extractor, index set `srv6ispcourse` (daily rotation P1D, 30-index
+  deletion retention, 1 shard/0 replicas, writable), stream
+  `srv6ispcourse` (exact `gl2_source_input` rule, removed from Default
+  Stream, routed to the dedicated index set) and the
+  `srv6ispcourse - Device Logs` starter dashboard cloned from Sources.
+  REST verification shows 36/36 XRd routers, `OSL-CORE1-SW` and
+  `OSL-CORE1-PC` in the stream, 0 non-input messages and 0 Graylog internal
+  messages in the stream. Re-running the bootstrap reports all objects
+  existing (idempotent).
+- **Documentation (issue #5)**: `docs/graylog.md` documents architecture,
+  storage, TLS/PKI model and rotation, access, bootstrap, device
+  configuration, verification and the remaining internal-transport gap
+  (issue #6); README/AGENTS/deployment docs updated.
+- **Post-redeploy baseline**: clean clab-api redeploy (12:44 UTC, 69 nodes /
+  110 links); after XRd boot `scripts/provision_syslog_ca.py` reported
+  `SUMMARY total=37 imported=36 skipped=1 failed=0` (36 XRd imported, switch
+  already trusted); `verify_management.sh` returned `RESULT pass=72 fail=0`
+  (`docs/evidence/management-ssh.out`); `verify_network.sh` exited 0 with
+  36/36 XRd management pings, IS-IS neighbours up, BGP VPNv4 baseline and all
+  six CE-to-CE pings at 100% (`docs/evidence/network-baseline.out`).

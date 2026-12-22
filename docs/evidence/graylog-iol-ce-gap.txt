@@ -1,0 +1,19 @@
+2026-12-22 ? IOL L3 CE TLS syslog capability check (OSL-CORE1-CE image)
+
+Device: CE-NTNU-1 (172.20.32.101), vrnetlab/cisco_iol:17.15.01
+Cisco IOS Software [IOSXE], Linux Software (X86_64BI_LINUX-ADVENTERPRISEK9-M), Version 17.15.1, RELEASE SOFTWARE (fc4)
+CE-NTNU-1(config)#logging tls-profile ?
+% Unrecognized command
+CE-NTNU-1(config)#logging tls-profile
+% Invalid input detected at '^' marker.
+CE-NTNU-1(config)#logging host 172.20.32.1 vrf clab-mgmt transport tls ?
+% Unrecognized command
+CE-NTNU-1(config)#logging host 172.20.32.1 vrf clab-mgmt transport tls
+% Invalid input detected at '^' marker.
+
+Conclusion: the IOL L3 CE image has no RFC 5425 TLS syslog support.
+Per AGENTS.md 4.1 there is no plaintext fallback: the generator emits no
+remote syslog target or trustpoint on the 31 CEs (local console/buffer only).
+OSL-CORE1-SW uses the separate IOL-L2 image (labdeploy/cisco-iol-l2:17.15.01),
+which supports logging tls-profile and logging host ... transport tls and
+delivers syslog over TLS to Graylog.

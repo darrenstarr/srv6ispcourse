@@ -39,7 +39,11 @@ owned by `cave` (uid 1001), mode 700, containing:
 - `authorized_keys` (mode 600) — public keys allowed to log into the jump PC
 
 The lab YAML bind-mounts `../srv6ispcourse-secrets/id_rsa` and `id_ed25519` into the
-jump PC at `/home/cave/.ssh/` read-only.
+jump PC at `/home/cave/.ssh/` read-only. It also bind-mounts the public lab CA
+`/srv/lab/graylog-ca.crt` and the root-only client certificate/key
+`/srv/lab/graylog-pki/client.crt` and `client.key` read-only into
+`/etc/rsyslog.d/` for mTLS syslog forwarding. Those files are created on bob by
+`infra/k8s/graylog/gen-pki.sh` (see `docs/graylog.md`); they are never in Git.
 
 ## 3. Build local images on bob
 
@@ -62,6 +66,11 @@ cd /home/cave/.clab/srv6ispcourse
 containerlab validate -t srv6ispcourse.clab.yml
 # Topology is valid name=srv6ispcourse nodes=69 links=110
 ```
+
+If run as `cave`, validation can stop at the jump-pc bind path with
+`stat /srv/lab/graylog-pki/client.crt: permission denied` — the PKI directory is
+root-only by design. Run the validation as root (or skip it; deployment through
+clab-api runs as root and binds the files correctly).
 
 ## 5. Deploy via clab-api
 
@@ -91,6 +100,26 @@ for ip in $(seq 11 22) $(seq 31 54); do ping -c1 -W1 172.20.32.$ip >/dev/null ||
 ```
 
 `172.20.32.11` (OSL-CORE1-P1) is first to boot; `172.20.32.54` (TOS-PE1-2) last.
+
+## 5a. Provision the Graylog CA on devices
+
+After the XRd routers have booted, import and confirm the lab CA trustpoint on
+all 36 XRd routers and `OSL-CORE1-SW` (the 31 IOL L3 CEs do not support TLS
+syslog and are excluded; see issue #2). The script is idempotent; re-run it if
+a router logs `Failed to find the issuer CA certificate`:
+
+```bash
+python3 /home/cave/.clab/srv6ispcourse/scripts/provision_syslog_ca.py
+# SUMMARY total=37 imported=... skipped=... failed=0
+```
+
+The script answers the interactive `Do you accept this certificate? [yes/no]`
+prompt with `yes`; that confirmation is required or the logging process will
+not trust the server certificate. The jump PC (mTLS) needs no manual step.
+
+If Graylog is being rebuilt, run its bootstrap after the stack is up (see
+`docs/graylog.md`): `python3 infra/k8s/graylog/bootstrap_graylog.py
+--password-file /home/cave/graylog-admin-password`.
 
 ## 6. Destroy / redeploy
 
@@ -141,6 +170,10 @@ sshpass -p Minions12345 ssh -tt -o StrictHostKeyChecking=no -o UserKnownHostsFil
 
 CE SSH commands: keep stdin open for full output, e.g.
 `{ sleep 12; } | sshpass -p Minions12345 ssh -tt ... cave@172.20.32.119 "ping 10.10.0.8 repeat 3"`.
+
+Graylog syslog-over-TLS checks (all 36 XRd routers, `OSL-CORE1-SW`,
+`OSL-CORE1-PC`), TLS negotiation tests and stream/dashboard checks are in
+`docs/graylog.md` and `docs/verification.md`.
 
 ## 8. Troubleshooting notes
 

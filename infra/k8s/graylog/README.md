@@ -84,8 +84,18 @@ bound to `0.0.0.0:6514` with:
 
 It is persisted in MongoDB; the plaintext UDP/TCP inputs were removed. Lab
 devices send RFC 5425 syslog over TLS to `172.20.32.1:6514` and trust
-`/srv/lab/graylog-ca.crt` (server certificate SAN includes `172.20.32.1`,
-`graylog`, and in-cluster service names).
+`/srv/lab/graylog-ca.crt`. The server certificate has CN and DNS SAN
+`graylog.logging.svc.cluster.local` plus IP SANs `172.20.32.1` and
+`127.0.0.1` (required by IOS XR hostname validation; do not put IP addresses
+in DNS SAN entries).
+
+`bootstrap_graylog.py` (run on bob with
+`--password-file /home/cave/graylog-admin-password`) idempotently ensures the
+TLS input, the IOL source-colon extractor, the dedicated `srv6ispcourse` index
+set (daily rotation, 30-index deletion retention, writable), the enabled
+`srv6ispcourse` stream routed from that input to the index set, and the
+`srv6ispcourse - Device Logs` starter dashboard. Full operational details are
+in `docs/graylog.md`.
 
 ## Verify
 
@@ -111,8 +121,18 @@ printf '<13>%s TEST-HOST test: hello over TLS\n' "$NOW" | \
 
 Search `source:TEST-HOST` in Graylog (or the REST API) to confirm delivery.
 
-## Device configuration work
+## Device configuration
 
-Configuring the lab devices to use syslog over TLS (XRd P/PE, IOL CEs,
-OSL-CORE1-SW, jump PC) is tracked as issues on
+- 36 XRd P/PE routers and `OSL-CORE1-SW` use RFC 5425 syslog-over-TLS with the
+  lab CA imported via `crypto ca authenticate` / `crypto pki authenticate`
+  (`labs/srv6ispcourse/scripts/provision_syslog_ca.py` on bob after boot; the
+  interactive prompt must be confirmed with `yes`).
+- `OSL-CORE1-PC` uses rsyslog `omfwd`/`gtls` with the host-only lab client
+  certificate (mTLS).
+- The 31 IOL L3 CE routers cannot use TLS syslog with the available IOS-XE
+  17.15.1 IOL L3 image; no plaintext fallback is configured. This platform gap
+  is tracked in issue #2.
+
+See `docs/graylog.md` for configuration, bootstrap, PKI rotation and
+verification details. Issues are tracked at
 <https://github.com/darrenstarr/srv6ispcourse>.

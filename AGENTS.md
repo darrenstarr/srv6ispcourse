@@ -354,3 +354,56 @@ its own issue/project tooling (currently none).
   bob and from the jump PC; full management verification repeated (`pass=72 fail=0`);
   CORP-IT / OT-SCADA / campus-pair CE pings all 100%; outside-lab ProxyJump login to
   OSL-CORE1-PC verified from Windows.
+
+
+### 2026-12-22 — Device syslog over TLS, Graylog content bootstrap, course docs
+- XRd generator emits explicit RFC 5425 syslog-over-TLS config: `domain ipv4
+  host graylog.logging.svc.cluster.local 172.20.32.1`, trustpoint `GRAYLOG_CA`
+  (`enrollment terminal`, `crl optional`), `logging tls-server GRAYLOG`
+  (TLS 1.2-1.3, severity informational, trustpoint, `tls-hostname`,
+  `MgmtEth0/RP0/CPU0/0`), `logging trap informational` and hostname prefix.
+  `labs/srv6ispcourse/scripts/provision_syslog_ca.py` imports and confirms the
+  public CA on all 36 XRd routers and the IOL-L2 switch after boot; the
+  interactive `Do you accept this certificate? [yes/no]` prompt must be
+  answered `yes` (otherwise syslogd logs `Failed to find the issuer CA
+  certificate`). Re-running the script is safe and fixes that state.
+- IOL CE image bumped to `vrnetlab/cisco_iol:17.15.01` (IOS-XE 17.15.1). The
+  IOL-L2 switch (`labdeploy/cisco-iol-l2:17.15.01`) supports `logging
+  tls-profile` / `logging host ... transport tls` and delivers over TLS; the
+  IOL L3 CE image rejects those commands (`% Unrecognized command`), so per
+  §4.1 there is no plaintext fallback on the 31 CEs (local logging only; gap
+  recorded in issue #2 and `docs/graylog.md`).
+- Jump PC rebuilt with rsyslog + rsyslog-gnutls: self-contained
+  `/etc/rsyslog.conf` forwards `/dev/log` to `172.20.32.1:6514` using
+  `omfwd`/`gtls` with `x509/name` server verification against the mounted lab
+  CA and mTLS client cert/key bind-mounted read-only from
+  `/srv/lab/graylog-pki` (host-only). SSH logins appear in Graylog as
+  `OSL-CORE1-PC`.
+- PKI: `infra/k8s/graylog/gen-pki.sh` issues the server cert with CN/DNS SAN
+  `graylog.logging.svc.cluster.local` and IP SANs `172.20.32.1`/`127.0.0.1`
+  (IOS XR `tls-hostname` validation; IP values must not be DNS SANs). Tracked
+  public CA copy `infra/k8s/graylog/graylog-ca.crt` supplies the IOS-XE
+  trustpoint SHA-1 fingerprint; private keys remain host-only.
+- Graylog: `infra/k8s/graylog/bootstrap_graylog.py` idempotently maintains the
+  `Syslog TLS - srv6ispcourse lab` input, the IOL trailing-colon source
+  extractor, a writable `srv6ispcourse` index set (daily rotation, 30-index
+  deletion retention, 1 shard/0 replicas), the enabled `srv6ispcourse` stream
+  (`gl2_source_input` exact rule, removed from Default Stream, routed to the
+  index set) and the `srv6ispcourse - Device Logs` starter dashboard cloned
+  from Sources. Verified all 36 XRd routers, `OSL-CORE1-SW` and
+  `OSL-CORE1-PC` deliver into the stream over TLS; 0 non-input or Graylog
+  internal messages in the stream.
+- TLS endpoint re-verified (evidence in `docs/evidence/`): TLS 1.3
+  `TLS_AES_256_GCM_SHA384`, TLS 1.2 `ECDHE-RSA-AES256-GCM-SHA384` verify OK;
+  CBC-SHA1 handshake rejected; TLS 1.1 unavailable.
+- Added `docs/graylog.md` (architecture, storage, TLS/PKI and rotation,
+  access, bootstrap, device configs, verification, issue #6 gap) and updated
+  README, `docs/deployment.md`, `docs/verification.md` and
+  `infra/k8s/graylog/README.md`. Issues #1-#5 addressed; issue #6 (internal
+  Graylog/OpenSearch/MongoDB TLS+auth) remains open.
+- Clean clab-api redeploy (12:44 UTC, 69 nodes/110 links) with the new jump-PC
+  image and device configs; after XRd boot `provision_syslog_ca.py` reported
+  `SUMMARY total=37 imported=36 skipped=1 failed=0`; `verify_management.sh`
+  returned `RESULT pass=72 fail=0` and `verify_network.sh` exited 0 (36/36 XRd
+  management pings, IS-IS neighbours up, BGP VPNv4 baseline, all six CE-to-CE
+  pings 100%). Evidence refreshed in `docs/evidence/`.

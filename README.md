@@ -15,7 +15,7 @@ in the containerlab web UI.
 | :--- | :--- |
 | Backbone PoP sites | 18 (6 Core P sites, 12 Regional PE sites) |
 | Backbone routers | 36 Cisco IOS XRd control-plane (`cisco_xrd`) |
-| CE routers | 31 Cisco IOL 17.12 (`cisco_iol`, IOS-XE-family stand-in; see note below) |
+| CE routers | 31 Cisco IOL 17.15.1 (`cisco_iol`, IOS-XE-family stand-in; see note below) |
 | Management / access | 1 Debian 12 jump PC (`OSL-CORE1-PC`) + 1 Cisco IOL-L2 switch (`OSL-CORE1-SW`) |
 | Backbone links | 38 inter-site links + 18 same-site router-pair links |
 | CE access links | 53 (dual-homed campuses/hospitals, dual/single-homed utility offices, single-homed hydro plants) |
@@ -24,10 +24,12 @@ in the containerlab web UI.
 | Lab host | `cave@10.2.0.3` (containerlab API at `https://127.0.0.1:8090`) |
 | Jump host login | `cave` / `Minions12345` (and SSH key) at `172.20.32.250` |
 
-**CE platform note:** the host has `vrnetlab/cisco_iol:17.12.01` (IOS-XE train 17.12) but no
+**CE platform note:** the host has `vrnetlab/cisco_iol:17.15.01` (IOS-XE 17.15.1) but no
 licensed IOS-XE QEMU image (CSR1000v/Cat8000v). The CE templates are therefore built for
 IOL; swapping them to a real IOS-XE image only requires changing the CE `kind`/`image` in
-the generator once a suitable image is available.
+the generator once a suitable image is available. The IOL L3 CE image does not implement
+TLS syslog (the IOL-L2 switch does); see `docs/graylog.md` and issue #2 for this gap.
+A Graylog/TLS log stack runs beside the lab on `bob` (k3s); see `docs/graylog.md`.
 
 ## What is in this repository
 
@@ -50,6 +52,7 @@ docs/
   management.md                Generated management access / credentials / node table
   deployment.md                How to build, deploy via clab-api, clean up, troubleshoot
   course-outline.md            Suggested course modules / exercises from this baseline
+  graylog.md                   Graylog/TLS log stack: architecture, PKI, access, bootstrap, verification
   verification.md              Evidence from the deployed lab
 keys/                          Public keys only (RSA + ed25519); NEVER put private keys here
 labs/srv6ispcourse/
@@ -63,10 +66,12 @@ labs/srv6ispcourse/
   xrd-wrapper/                 Thin XRd image wrapper adding XR_BOOT_DELAY stagger
   scripts/verify_management.sh SSH password + key verification from the jump PC
   scripts/verify_network.sh    IS-IS / BGP / CE ping verification helper
+  scripts/provision_syslog_ca.py  Import/confirm the Graylog lab CA on XRd routers and the IOL-L2 switch
 scripts/
   deploy_lab.sh                Helper to build images and deploy via clab-api (run on lab host)
 infra/k8s/graylog/
-  *.yaml, gen-pki.sh, README.md  Graylog + OpenSearch + MongoDB manifests and TLS PKI generator for the k3s dev cluster on bob (syslog-over-TLS 172.20.32.1:6514)
+  *.yaml, gen-pki.sh, bootstrap_graylog.py, graylog-ca.crt, README.md
+                               Graylog + OpenSearch + MongoDB manifests, TLS PKI generator, idempotent REST bootstrap and public lab CA for the k3s dev cluster on bob (syslog-over-TLS 172.20.32.1:6514)
 ```
 
 ## Reproduce the lab from source

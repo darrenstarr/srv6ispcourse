@@ -34,13 +34,16 @@ else
     -out ca.crt
 
   # Server certificate for 172.20.32.1 and in-cluster names.
+  # IOS XR requires an FQDN in CN and only FQDN SAN entries (plus optional IP
+  # extension entries) matching the configured tls-hostname; use the in-cluster
+  # FQDN as CN/SAN and keep 172.20.32.1/127.0.0.1 as IP SANs for other clients.
   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out tls.key
-  openssl req -new -key tls.key -sha384 -subj "/CN=graylog" -out tls.csr
+  openssl req -new -key tls.key -sha384 -subj "/CN=graylog.logging.svc.cluster.local" -out tls.csr
   cat > server.ext <<'EOF'
 basicConstraints=critical,CA:FALSE
 keyUsage=critical,digitalSignature,keyEncipherment
 extendedKeyUsage=serverAuth
-subjectAltName=DNS:graylog,DNS:graylog.logging,DNS:graylog.logging.svc,DNS:graylog.logging.svc.cluster.local,IP:172.20.32.1,IP:127.0.0.1
+subjectAltName=DNS:graylog.logging.svc.cluster.local,IP:172.20.32.1,IP:127.0.0.1
 EOF
   openssl x509 -req -in tls.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
     -out tls.crt -days 730 -sha384 -extfile server.ext
