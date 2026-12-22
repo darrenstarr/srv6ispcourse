@@ -1,4 +1,54 @@
 apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opensearch-config
+  namespace: logging
+  labels:
+    app: opensearch
+data:
+  opensearch.yml: |
+    cluster.name: logging
+    network.host: 0.0.0.0
+    discovery.type: single-node
+    plugins.security.disabled: false
+    plugins.security.ssl.transport.pemcert_filepath: certs/opensearch.crt
+    plugins.security.ssl.transport.pemkey_filepath: certs/opensearch.key
+    plugins.security.ssl.transport.pemtrustedcas_filepath: certs/ca.crt
+    plugins.security.ssl.transport.enforce_hostname_verification: true
+    plugins.security.ssl.transport.enabled_protocols:
+      - TLSv1.3
+      - TLSv1.2
+    plugins.security.ssl.transport.enabled_ciphers:
+      - TLS_AES_256_GCM_SHA384
+      - TLS_CHACHA20_POLY1305_SHA256
+      - TLS_AES_128_GCM_SHA256
+      - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+      - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+    plugins.security.ssl.http.enabled: true
+    plugins.security.ssl.http.pemcert_filepath: certs/opensearch.crt
+    plugins.security.ssl.http.pemkey_filepath: certs/opensearch.key
+    plugins.security.ssl.http.pemtrustedcas_filepath: certs/ca.crt
+    plugins.security.ssl.http.enabled_protocols:
+      - TLSv1.3
+      - TLSv1.2
+    plugins.security.ssl.http.enabled_ciphers:
+      - TLS_AES_256_GCM_SHA384
+      - TLS_CHACHA20_POLY1305_SHA256
+      - TLS_AES_128_GCM_SHA256
+      - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+      - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+    plugins.security.allow_default_init_securityindex: true
+    plugins.security.authcz.admin_dn:
+      - CN=opensearch-admin
+    plugins.security.nodes_dn:
+      - CN=opensearch
+    plugins.security.audit.type: internal_opensearch
+    plugins.security.enable_snapshot_restore_privilege: true
+    plugins.security.check_snapshot_restore_write_privileges: true
+    plugins.security.restapi.roles_enabled: ["all_access", "security_rest_api_access"]
+    plugins.security.system_indices.enabled: true
+---
+apiVersion: v1
 kind: Service
 metadata:
   name: opensearch
@@ -9,7 +59,7 @@ spec:
   selector:
     app: opensearch
   ports:
-    - name: http
+    - name: https
       port: 9200
       targetPort: 9200
 ---
@@ -40,36 +90,74 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /usr/share/opensearch/data
+        - name: init-tls
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - >-
+              cp /tls-src/ca.crt /tls-src/opensearch.crt /tls-src/opensearch.key /tls-dst/ &&
+              chown -R 1000:1000 /tls-dst &&
+              chmod 644 /tls-dst/ca.crt /tls-dst/opensearch.crt &&
+              chmod 600 /tls-dst/opensearch.key
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: tls-src
+              mountPath: /tls-src
+              readOnly: true
+            - name: tls
+              mountPath: /tls-dst
       containers:
         - name: opensearch
           image: opensearchproject/opensearch:2.19.9
           env:
             - name: "discovery.type"
               value: "single-node"
-            - name: DISABLE_SECURITY_PLUGIN
-              value: "true"
             - name: DISABLE_INSTALL_DEMO_CONFIG
               value: "true"
+            - name: OPENSEARCH_GRAYLOG_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: graylog-db-auth
+                  key: opensearch-password
             - name: OPENSEARCH_JAVA_OPTS
-              value: "-Xms1g -Xmx1g"
+              value: >-
+                -Xms1g -Xmx1g
+                -Djdk.tls.server.protocols=TLSv1.3,TLSv1.2
+                -Djdk.tls.client.protocols=TLSv1.3,TLSv1.2
+                -Djdk.tls.namedGroups=x25519,secp384r1
+                -Djdk.tls.server.cipherSuites=TLS_AES_256_GCM_SHA384,TLS_CHACHA20_POLY1305_SHA256,TLS_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
             - name: "bootstrap.memory_lock"
               value: "false"
           ports:
-            - name: http
+            - name: https
               containerPort: 9200
           readinessProbe:
-            httpGet:
-              path: /_cluster/health
-              port: 9200
+            exec:
+              command:
+                - sh
+                - -c
+                - >-
+                  curl -s --cacert /usr/share/opensearch/config/certs/ca.crt
+                  -u "graylog:$OPENSEARCH_GRAYLOG_PASSWORD"
+                  https://127.0.0.1:9200/_cluster/health | grep -q '"status"'
             initialDelaySeconds: 30
             periodSeconds: 10
+            timeoutSeconds: 8
             failureThreshold: 12
           livenessProbe:
-            httpGet:
-              path: /_cluster/health
-              port: 9200
+            exec:
+              command:
+                - sh
+                - -c
+                - >-
+                  curl -s --cacert /usr/share/opensearch/config/certs/ca.crt
+                  -u "graylog:$OPENSEARCH_GRAYLOG_PASSWORD"
+                  https://127.0.0.1:9200/_cluster/health | grep -q '"status"'
             initialDelaySeconds: 60
             periodSeconds: 20
+            timeoutSeconds: 8
             failureThreshold: 6
           resources:
             requests:
@@ -81,6 +169,35 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /usr/share/opensearch/data
+            - name: config
+              mountPath: /usr/share/opensearch/config/opensearch.yml
+              subPath: opensearch.yml
+              readOnly: true
+            - name: security
+              mountPath: /usr/share/opensearch/config/opensearch-security/internal_users.yml
+              subPath: internal_users.yml
+              readOnly: true
+            - name: security
+              mountPath: /usr/share/opensearch/config/opensearch-security/roles_mapping.yml
+              subPath: roles_mapping.yml
+              readOnly: true
+            - name: tls
+              mountPath: /usr/share/opensearch/config/certs
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: opensearch-config
+        - name: security
+          secret:
+            secretName: graylog-db-auth
+            defaultMode: 0440
+        - name: tls-src
+          secret:
+            secretName: graylog-internal-tls
+            defaultMode: 0440
+        - name: tls
+          emptyDir: {}
   volumeClaimTemplates:
     - metadata:
         name: data

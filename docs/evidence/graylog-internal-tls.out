@@ -1,0 +1,79 @@
+Date: Tue Dec 22 02:31:08 PM UTC 2026
+=== Pods
+NAME                       READY   STATUS    RESTARTS   AGE     IP           NODE   NOMINATED NODE   READINESS GATES
+graylog-6bc4d67fcd-rvk2f   1/1     Running   0          106s    10.42.0.31   bob    <none>           <none>
+mongodb-0                  1/1     Running   0          2m19s   10.42.0.29   bob    <none>           <none>
+opensearch-0               1/1     Running   0          2m19s   10.42.0.30   bob    <none>           <none>
+=== Services (no plaintext syslog; Graylog/OpenSearch/MongoDB ClusterIP only)
+NAME             TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)     AGE
+graylog          ClusterIP   10.43.57.221    <none>        9000/TCP    3h2m
+graylog-syslog   ClusterIP   10.43.156.245   172.20.32.1   6514/TCP    3h2m
+mongodb          ClusterIP   10.43.21.188    <none>        27017/TCP   3h2m
+opensearch       ClusterIP   10.43.27.128    <none>        9200/TCP    3h2m
+=== graylog-ui TLS 127.0.0.1:9000
+--- TLS1.3
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+Protocol: TLSv1.3
+Verify return code: 0 (ok)
+--- TLS1.2 ECDHE-RSA-AES256-GCM-SHA384
+New, TLSv1.2, Cipher is ECDHE-RSA-AES256-GCM-SHA384
+Protocol: TLSv1.2
+    Protocol  : TLSv1.2
+    Verify return code: 0 (ok)
+--- TLS1.2 CBC-SHA1 weak MUST FAIL
+40E78231AD750000:error:0A000126:SSL routines::unexpected eof while reading:../ssl/record/rec_layer_s3.c:698:
+New, (NONE), Cipher is (NONE)
+--- TLS1.2 CBC-SHA256 weak MUST FAIL
+4097C2FA74750000:error:0A000126:SSL routines::unexpected eof while reading:../ssl/record/rec_layer_s3.c:698:
+New, (NONE), Cipher is (NONE)
+=== opensearch TLS 127.0.0.1:19200
+--- TLS1.3
+New, TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256
+Protocol: TLSv1.3
+Verify return code: 0 (ok)
+--- TLS1.2 ECDHE-RSA-AES256-GCM-SHA384
+New, TLSv1.2, Cipher is ECDHE-RSA-AES256-GCM-SHA384
+Protocol: TLSv1.2
+    Protocol  : TLSv1.2
+    Verify return code: 0 (ok)
+--- TLS1.2 CBC-SHA1 weak MUST FAIL
+4097E6D564740000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure:../ssl/record/rec_layer_s3.c:918:SSL alert number 40
+New, (NONE), Cipher is (NONE)
+--- TLS1.2 CBC-SHA256 weak MUST FAIL
+40E7C7C82A750000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure:../ssl/record/rec_layer_s3.c:918:SSL alert number 40
+New, (NONE), Cipher is (NONE)
+=== mongodb TLS 127.0.0.1:19217
+--- TLS1.3
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+Protocol: TLSv1.3
+Verify return code: 0 (ok)
+--- TLS1.2 ECDHE-RSA-AES256-GCM-SHA384
+New, TLSv1.2, Cipher is ECDHE-RSA-AES256-GCM-SHA384
+Protocol: TLSv1.2
+    Protocol  : TLSv1.2
+    Verify return code: 0 (ok)
+--- TLS1.2 CBC-SHA1 weak MUST FAIL
+40C7A88C96740000:error:0A000126:SSL routines::unexpected eof while reading:../ssl/record/rec_layer_s3.c:698:
+New, (NONE), Cipher is (NONE)
+--- TLS1.2 CBC-SHA256 weak MUST FAIL
+40F7A4562C7E0000:error:0A000126:SSL routines::unexpected eof while reading:../ssl/record/rec_layer_s3.c:698:
+New, (NONE), Cipher is (NONE)
+=== OpenSearch auth
+no credentials HTTP code: 401
+wrong password HTTP code: 401
+graylog user health: {"cluster_name":"logging","status":"yellow","timed_out":false,"number_of_nodes":1,"number_of_data_nodes":1,"discovered_master":true,"discovered_cluster_manager":true,"active_primary_shards":10,"active_shards":10,"relocating_shards":0,"initializing_shards":0,"u
+=== MongoDB auth/TLS
+plaintext (no TLS) must fail: command terminated with exit code 1
+TLS without auth listDatabases must fail: MongoServerError: Command listDatabases requires authentication
+TLS graylog credentials ping: 1
+=== Graylog HTTPS UI
+active
+HTTPS lbstatus with CA verify: ALIVE
+plain HTTP to 9000 must fail: 000 rc=52
+HTTPS API search: 10 row(s); first: ['OSL-CORE1-P1', '2026-12-22T14:30:22.534Z', ['srv6ispcourse']]
+=== Syslog-over-TLS input still works
+rows 1
+['OSL-CORE1-PC', '2026-12-22T14:31:29.766Z', ['srv6ispcourse'], '<38>1 2026-12-22T14:31:29.766196+00:00 OSL-CORE1-PC issue6-verify - - -  graylog internal TLS verification message 2']
+=== Graylog recent errors
+=== XRd source presence in stream (HTTPS REST)
+xrd in stream ok 36 bad []

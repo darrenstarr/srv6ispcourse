@@ -71,7 +71,7 @@ scripts/
   deploy_lab.sh                Helper to build images and deploy via clab-api (run on lab host)
 infra/k8s/graylog/
   *.yaml, gen-pki.sh, bootstrap_graylog.py, graylog-ca.crt, README.md
-                               Graylog + OpenSearch + MongoDB manifests, TLS PKI generator, idempotent REST bootstrap and public lab CA for the k3s dev cluster on bob (syslog-over-TLS 172.20.32.1:6514)
+                               Graylog + OpenSearch + MongoDB manifests, TLS PKI generator, idempotent REST bootstrap, internal-auth provisioning and public lab CA for the k3s dev cluster on bob (HTTPS UI, TLS syslog 172.20.32.1:6514, TLS+auth OpenSearch/MongoDB)
 ```
 
 ## Reproduce the lab from source

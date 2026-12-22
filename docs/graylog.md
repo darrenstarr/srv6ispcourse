@@ -6,10 +6,12 @@ from the `srv6ispcourse` lab and is intended for course demonstrations and
 troubleshooting. Manifests, the PKI generator, the bootstrap script and the
 public lab CA certificate live in `infra/k8s/graylog/`.
 
-The encryption-first policy in `AGENTS.md` §4.1 applies: no plaintext syslog
-listener exists, TLS 1.3 is preferred with TLS 1.2 as the minimum, only
-ephemeral ECDHE key exchange and AEAD ciphers are accepted, and private keys
-never enter Git.
+The encryption-first policy in `AGENTS.md` §4.1 applies end to end: no
+plaintext syslog listener exists, TLS 1.3 is preferred with TLS 1.2 as the
+minimum, only ephemeral ECDHE key exchange and AEAD ciphers are accepted, and
+private keys never enter Git. The Graylog UI is HTTPS, Graylog→OpenSearch and
+Graylog→MongoDB use verified TLS with authentication, and OpenSearch/MongoDB
+are authenticated services reachable only as ClusterIPs.
 
 ## Architecture and storage
 
@@ -24,21 +26,25 @@ never enter Git.
 
 | Service | Port | Exposure / purpose |
 | :--- | :--- | :--- |
-| `graylog` | 9000/tcp | ClusterIP; web UI and REST API. On bob, `graylog-tunnel.service` forwards `127.0.0.1:9000` to the service. |
+| `graylog` | 9000/tcp | ClusterIP; HTTPS web UI and REST API (TLS 1.2/1.3, cert/key in `graylog-syslog-tls`). On bob, `graylog-tunnel.service` forwards `127.0.0.1:9000` to the service. |
 | `graylog-syslog` | 6514/tcp | TLS-only syslog ingress; externalIP `172.20.32.1` on bob's containerlab management bridge. No UDP/TCP 514 or 1514 listener. |
-| `opensearch` | 9200/tcp | ClusterIP; search index backing store. |
-| `mongodb` | 27017/tcp | ClusterIP; Graylog metadata/configuration store. |
+| `opensearch` | 9200/tcp | ClusterIP; HTTPS search backend with security plugin basic auth and TLS (TLS 1.2/1.3, AEAD-only suites). |
+| `mongodb` | 27017/tcp | ClusterIP; TLS-required MongoDB with SCRAM authentication. |
 
 No service uses `NodePort`, `LoadBalancer`, public `Ingress` or a host bind
 outside loopback. Workstation access is through an SSH tunnel:
 
 ```bash
 ssh -L 9000:127.0.0.1:9000 cave@10.2.0.3
-# open http://127.0.0.1:9000/ ; username admin
+# open https://127.0.0.1:9000/ ; username admin
 ```
 
-The admin password is stored only on bob in `/home/cave/graylog-admin-password`
-(mode 600). Never commit it or copy it into documentation.
+The UI certificate is signed by the lab CA and has IP SAN `127.0.0.1`. Browsers
+show a certificate warning until the lab CA `/srv/lab/graylog-ca.crt` (public
+copy `infra/k8s/graylog/graylog-ca.crt`) is trusted on the workstation; for
+command-line checks use `curl --cacert /srv/lab/graylog-ca.crt`. The admin
+password is stored only on bob in `/home/cave/graylog-admin-password` (mode
+600). Never commit it or copy it into documentation.
 
 ## TLS and PKI model
 
@@ -53,6 +59,15 @@ keys only under `/srv/lab/graylog-pki` (root-only, mode 700):
   (CSCwp14136).
 - Client certificate for mTLS-capable clients (`client.crt`/`client.key`),
   EKU `clientAuth`; the key stays host-only.
+- OpenSearch node certificate `opensearch.crt`/`opensearch.key` (CN
+  `opensearch`, SANs `opensearch`, `opensearch.logging[.svc[.cluster.local]]`,
+  `localhost`, `127.0.0.1`, server+client auth) and admin client certificate
+  `admin.crt`/`admin.key` (CN `opensearch-admin`) for `securityadmin.sh`
+  maintenance.
+- MongoDB server certificate `mongodb.crt`/`mongodb.key` (CN `mongodb`, SANs
+  `mongodb`, `mongodb.logging[.svc[.cluster.local]]`, `localhost`,
+  `127.0.0.1`); the combined cert+key `mongodb.pem` is placed in the internal
+  TLS secret for `mongod --tlsCertificateKeyFile`.
 
 Public material distributed to clients: `/srv/lab/graylog-ca.crt` and
 `/srv/lab/graylog-client.crt` on bob, plus the tracked public copy
@@ -62,13 +77,49 @@ IOS-XE trustpoint SHA-1 fingerprint. Keys are never committed.
 Kubernetes secrets are created out of band:
 
 - `graylog-syslog-tls`: `ca.crt`, `tls.crt`, `tls.key` created/updated by
-  `gen-pki.sh` and mounted into the Graylog pod at `/etc/graylog/tls/`.
+  `gen-pki.sh` and mounted into the Graylog pod at `/etc/graylog/tls/` (used for
+  the TLS syslog input and Graylog HTTPS UI).
+- `graylog-internal-tls`: `ca.crt`, `opensearch.crt/key`, `mongodb.crt/key`,
+  `mongodb.pem`, `admin.crt/key` created/updated by `gen-pki.sh` and mounted
+  into OpenSearch/MongoDB via init containers that copy the files with strict
+  ownership/permissions into emptyDir volumes.
 - `graylog-secrets`: Graylog password secret and admin password SHA-2 hash.
+- `graylog-db-auth`: generated out of band by `provision_internal_auth.py`
+  (never committed): random `opensearch-password` and `mongodb-password`
+  (`graylog` users), a `mongodb-admin-password` for the maintenance
+  `graylog-admin` user, plus `internal_users.yml` (bcrypt hash for OpenSearch
+  user `graylog`) and `roles_mapping.yml` (maps `graylog` to `all_access`).
 
 The syslog input has `tls_enable: true` and `tls_client_auth: optional` so
 both server-auth clients (XRd, IOL-L2 switch) and mTLS clients (jump PC using
 the client certificate) are accepted; certificates presented by clients are
 verified against the lab CA.
+
+Internal transport details:
+
+- **Graylog → OpenSearch:** OpenSearch security plugin is enabled with the
+  custom `opensearch-config` ConfigMap (`plugins.security.ssl.http.enabled:
+  true`, transport and HTTP TLS using the lab CA, explicit `enabled_protocols`
+  TLS 1.3/1.2 and AEAD-only `enabled_ciphers`, plus JVM TLS protocol/cipher/
+  named-group options). REST access requires basic auth; anonymous and wrong
+  credentials get HTTP 401. Graylog connects to
+  `https://graylog:<opensearch-password>@opensearch:9200` using a JKS truststore
+  built in the `tls-truststore` init container from the public lab CA and the
+  JVM truststore options.
+- **Graylog → MongoDB:** `mongod` runs with `--auth`, `--tlsMode requireTLS`,
+  `--tlsDisabledProtocols TLS1_0,TLS1_1`, and explicit OpenSSL cipher config
+  (`opensslCipherConfig` AEAD ECDHE only for TLS 1.2 and
+  `opensslCipherSuiteConfig` AES-GCM/ChaCha20 for TLS 1.3). Graylog connects
+  with SCRAM credentials for the least-privilege `graylog` user (`readWrite` on
+  the `graylog` database only) over TLS and verifies the server certificate
+  against the same JVM truststore (`invalidHostNameAllowed=false`). Plaintext
+  connections are rejected.
+- **Graylog UI/API:** `GRAYLOG_HTTP_ENABLE_TLS=true` with the lab server
+  certificate/key; HTTP on port 9000 is not served (TLS-only listener).
+  Readiness/liveness probes use HTTPS.
+
+OpenSearch and MongoDB remain ClusterIP-only services; no public listener or
+host bind is added.
 
 ### Certificate rotation
 
@@ -76,11 +127,15 @@ verified against the lab CA.
 untouched. To rotate:
 
 1. Back up/move `/srv/lab/graylog-pki` aside (root-only) and run
-   `sudo bash gen-pki.sh`; it generates a new CA/server/client set and updates
-   the `graylog-syslog-tls` secret.
-2. Restart the Graylog deployment so the TLS input reloads the mounted
-   certificate/key: `sudo kubectl -n logging rollout restart deploy/graylog`,
-   then confirm the rollout is ready.
+   `bash gen-pki.sh`; it generates a new CA/server/client/internal set and
+   updates the `graylog-syslog-tls` and `graylog-internal-tls` secrets.
+2. Restart all three workloads so they pick up the new certificates/truststore:
+   `sudo kubectl -n logging rollout restart deploy/graylog`,
+   `sudo kubectl -n logging rollout restart statefulset/opensearch`, and
+   `sudo kubectl -n logging rollout restart statefulset/mongodb`, then confirm
+   the rollouts are ready. Note that existing OpenSearch internal users live in
+   the `.opendistro_security` index; schema/trust changes to security config can
+   be applied with `securityadmin.sh` using the mounted admin certificate.
 3. Re-import the new public CA on devices: replace the tracked
    `infra/k8s/graylog/graylog-ca.crt`, regenerate lab configs (new IOS-XE
    fingerprint), sync and redeploy; on a running lab re-run
@@ -103,12 +158,34 @@ sudo kubectl -n logging create secret generic graylog-secrets \
   --from-literal=graylog-password-secret="$(openssl rand -hex 32)" \
   --from-literal=graylog-root-password-sha2="$(printf '%s' "$GRAYLOG_ADMIN_PASSWORD" | sha256sum | cut -d' ' -f1)"
 
-# 3. MongoDB, OpenSearch, Graylog
-sudo kubectl apply -f 10-mongodb.yaml -f 20-opensearch.yaml -f 30-graylog.yaml
+# 3. Out-of-band DB credentials + OpenSearch user/role config files
+python3 provision_internal_auth.py --stage secret
 
-# 4. Idempotent Graylog content bootstrap (REST API on bob loopback)
-python3 bootstrap_graylog.py --password-file /home/cave/graylog-admin-password
+# 4. MongoDB first (TLS + auth), wait for the pod, then create the Graylog user
+sudo kubectl apply -f 10-mongodb.yaml
+sudo kubectl -n logging rollout status statefulset/mongodb --timeout=120s
+python3 provision_internal_auth.py --stage mongo
+
+# 5. OpenSearch (HTTPS + security plugin) and Graylog (HTTPS + internal TLS)
+sudo kubectl apply -f 20-opensearch.yaml -f 30-graylog.yaml
+sudo kubectl -n logging rollout status statefulset/opensearch --timeout=180s
+sudo kubectl -n logging rollout status deploy/graylog --timeout=180s
+
+# 6. Idempotent Graylog content bootstrap (HTTPS REST API on bob loopback)
+python3 bootstrap_graylog.py --password-file /home/cave/graylog-admin-password   --ca-file /srv/lab/graylog-ca.crt
 ```
+
+`provision_internal_auth.py` is idempotent: it reuses credentials stored in the
+`graylog-db-auth` secret, preserves the existing OpenSearch user hash, creates
+the MongoDB `graylog-admin` user via the localhost exception on first run, then
+creates/verifies the least-privilege `graylog` user over TLS + SCRAM. It needs
+Python 3 with the `bcrypt` module (`python3-bcrypt` on bob). Never commit the
+generated secret values.
+
+For an existing deployment upgrading to internal TLS, apply in the same order:
+create the secrets (`gen-pki.sh`, `provision_internal_auth.py --stage
+secret`), apply `10-mongodb.yaml`, run `--stage mongo`, then apply the
+OpenSearch and Graylog manifests.
 
 `bootstrap_graylog.py` ensures, without duplicating existing objects:
 
@@ -231,13 +308,38 @@ echo | openssl s_client -connect 172.20.32.1:6514 \
 echo | openssl s_client -connect 172.20.32.1:6514 \
   -CAfile /srv/lab/graylog-ca.crt -tls1_2 -cipher ECDHE-RSA-AES128-SHA
 
-# Search Graylog over its loopback API
+# Search Graylog over its loopback HTTPS API (verify with the lab CA)
 PW=$(cat /home/cave/graylog-admin-password)
-curl -s -u admin:$PW -H 'X-Requested-By: cli' --get \
+curl -s --cacert /srv/lab/graylog-ca.crt -u admin:$PW -H 'X-Requested-By: cli' --get \
   --data-urlencode 'query=streams:<stream-id> AND source:OSL-CORE1-P1' \
   --data-urlencode 'limit=5' --data-urlencode 'fields=source,timestamp,full_message' \
-  http://127.0.0.1:9000/api/search/messages
+  https://127.0.0.1:9000/api/search/messages
 ```
+
+Internal transport checks (`docs/evidence/graylog-internal-tls.out`):
+
+```bash
+# Graylog UI HTTPS (TLS 1.3/1.2 accepted; CBC/SHA1 suites rejected)
+echo | openssl s_client -connect 127.0.0.1:9000 -CAfile /srv/lab/graylog-ca.crt \
+  -verify_return_error -verify_ip 127.0.0.1 -tls1_3
+
+# OpenSearch HTTPS: unauthenticated/wrong password returns 401; graylog user works
+sudo kubectl -n logging port-forward --address 127.0.0.1 svc/opensearch 19200:9200 &
+sudo kubectl -n logging exec opensearch-0 -- sh -c \
+  'curl -s --cacert /usr/share/opensearch/config/certs/ca.crt -u graylog:"$OPENSEARCH_GRAYLOG_PASSWORD" https://127.0.0.1:9200/_cluster/health'
+
+# MongoDB: plaintext and unauthenticated commands fail; TLS+SCRAM succeeds
+sudo kubectl -n logging exec mongodb-0 -- mongosh --quiet --tls \
+  --tlsCAFile /etc/mongo/tls/ca.crt --host 127.0.0.1 --port 27017 \
+  --eval 'db.getSiblingDB("admin").runCommand({listDatabases:1})'
+PW=$(sudo kubectl -n logging get secret graylog-db-auth -o jsonpath='{.data.mongodb-password}' | base64 -d)
+sudo kubectl -n logging exec mongodb-0 -- mongosh --quiet --tls \
+  --tlsCAFile /etc/mongo/tls/ca.crt --host mongodb --authenticationDatabase graylog \
+  --username graylog --password "$PW" --eval 'db.adminCommand({ping:1}).ok'
+```
+
+(The MongoDB password is read from the `graylog-db-auth` secret on bob; never
+embed it in shell history or Git.)
 
 Expected negotiated results on this image: TLS 1.3 with
 `TLS_AES_256_GCM_SHA384` and TLS 1.2 with
@@ -250,13 +352,13 @@ For the full lab verification, run the management and network checks in
 `docs/deployment.md` §7 (expected `RESULT pass=72 fail=0`), and query Graylog
 for sources covering all 36 XRd routers, `OSL-CORE1-SW` and `OSL-CORE1-PC`.
 
-## Known gap: internal Graylog stack transport (issue #6)
+## Internal transport hardening (issue #6)
 
-The syslog ingress is TLS-only, but the rest of the development stack still
-uses plaintext inside the single-node k3s cluster: Graylog → OpenSearch
-(`http://opensearch:9200`, security plugin disabled), Graylog → MongoDB
-(`mongodb://mongodb:27017`, no auth), and the Graylog UI/API listener on
-port 9000 (HTTP inside the cluster; workstation access is through the
-SSH-encrypted tunnel to bob's loopback). Hardening these links with TLS,
-authentication and NetworkPolicy is tracked in issue #6; the loopback-only
-access model is preserved in the meantime.
+Issue #6 is implemented: Graylog→OpenSearch is HTTPS with security-plugin
+basic authentication (401 without valid credentials), Graylog→MongoDB uses
+required TLS + SCRAM with a least-privilege user, and the Graylog UI/API is
+HTTPS with the lab CA certificate. Weak protocols/ciphers (CBC/SHA1, TLS 1.0/1.1)
+are explicitly rejected on each endpoint and no plaintext listener was added.
+Verification evidence is in `docs/evidence/graylog-internal-tls.out` and
+`docs/verification.md`. The existing syslog-over-TLS input and messages remain
+operational (all 36 XRd routers and `OSL-CORE1-PC` still deliver to the stream).

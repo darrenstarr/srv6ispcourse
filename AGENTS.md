@@ -407,3 +407,37 @@ its own issue/project tooling (currently none).
   returned `RESULT pass=72 fail=0` and `verify_network.sh` exited 0 (36/36 XRd
   management pings, IS-IS neighbours up, BGP VPNv4 baseline, all six CE-to-CE
   pings 100%). Evidence refreshed in `docs/evidence/`.
+
+
+### 2026-12-22 — Graylog internal transport hardened (issue #6)
+- Extended `infra/k8s/graylog/gen-pki.sh` to issue OpenSearch node, MongoDB
+  server and OpenSearch admin certificates signed by the existing lab CA
+  (existing PKI preserved) and to create secret `graylog-internal-tls`
+  (`ca.crt`, `opensearch.crt/key`, `mongodb.crt/key`, `mongodb.pem`,
+  `admin.crt/key`); private keys remain host-only under `/srv/lab/graylog-pki`.
+- Added `infra/k8s/graylog/provision_internal_auth.py` (idempotent) creating
+  out-of-band secret `graylog-db-auth` with random OpenSearch/MongoDB
+  passwords, a bcrypt `internal_users.yml` for OpenSearch user `graylog` mapped
+  to `all_access`, and creating the MongoDB `graylog-admin` and
+  least-privilege `graylog` (`readWrite` on `graylog`) users via TLS.
+- `20-opensearch.yaml`: security plugin enabled (TLS transport+HTTP,
+  explicit TLS 1.2/1.3 and AEAD-only cipher lists), ConfigMap
+  `opensearch-config`, custom internal users/role mapping mounted from the
+  out-of-band secret, HTTPS health probes.
+- `10-mongodb.yaml`: `--auth --tlsMode requireTLS --tlsDisabledProtocols
+  TLS1_0,TLS1_1` plus explicit AEAD-only `opensslCipherConfig`/
+  `opensslCipherSuiteConfig`; TLS files copied by init container with strict
+  ownership; TLS+auth probes.
+- `30-graylog.yaml`: HTTPS UI/API (`GRAYLOG_HTTP_ENABLE_TLS=true`), HTTPS
+  probes, `tls-truststore` init container building a JKS truststore with the
+  lab CA, and verified TLS connections to OpenSearch (HTTPS + basic auth) and
+  MongoDB (TLS + SCRAM). `bootstrap_graylog.py` now defaults to
+  `https://127.0.0.1:9000` with `--ca-file /srv/lab/graylog-ca.crt`.
+- Verified all endpoints (evidence `docs/evidence/graylog-internal-tls.out`):
+  TLS 1.3/1.2 with CA verification OK, CBC-SHA1/SHA256 rejected on Graylog,
+  OpenSearch and MongoDB; OpenSearch unauthenticated/wrong password returns
+  401; MongoDB plaintext/unauthenticated fails; syslog-over-TLS input still
+  works and all 36 XRd routers remain in the `srv6ispcourse` stream; no
+  plaintext listener was added and services remain ClusterIP-only.
+- Updated `docs/graylog.md`, `infra/k8s/graylog/README.md`,
+  `docs/verification.md`, `docs/deployment.md` and README; issue #6 closed.

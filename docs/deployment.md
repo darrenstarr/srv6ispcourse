@@ -44,6 +44,9 @@ jump PC at `/home/cave/.ssh/` read-only. It also bind-mounts the public lab CA
 `/srv/lab/graylog-pki/client.crt` and `client.key` read-only into
 `/etc/rsyslog.d/` for mTLS syslog forwarding. Those files are created on bob by
 `infra/k8s/graylog/gen-pki.sh` (see `docs/graylog.md`); they are never in Git.
+The Graylog internal-auth secrets are created out of band by
+`infra/k8s/graylog/provision_internal_auth.py` and `gen-pki.sh`; the UI and API
+are HTTPS with the lab CA certificate.
 
 ## 3. Build local images on bob
 
@@ -119,7 +122,7 @@ not trust the server certificate. The jump PC (mTLS) needs no manual step.
 
 If Graylog is being rebuilt, run its bootstrap after the stack is up (see
 `docs/graylog.md`): `python3 infra/k8s/graylog/bootstrap_graylog.py
---password-file /home/cave/graylog-admin-password`.
+--password-file /home/cave/graylog-admin-password --ca-file /srv/lab/graylog-ca.crt`.
 
 ## 6. Destroy / redeploy
 

@@ -144,7 +144,7 @@ on the k3s cluster on bob; `graylog-syslog` exposes only
   existing (idempotent).
 - **Documentation (issue #5)**: `docs/graylog.md` documents architecture,
   storage, TLS/PKI model and rotation, access, bootstrap, device
-  configuration, verification and the remaining internal-transport gap
+  configuration and verification, plus the internal-transport hardening
   (issue #6); README/AGENTS/deployment docs updated.
 - **Post-redeploy baseline**: clean clab-api redeploy (12:44 UTC, 69 nodes /
   110 links); after XRd boot `scripts/provision_syslog_ca.py` reported
@@ -153,3 +153,36 @@ on the k3s cluster on bob; `graylog-syslog` exposes only
   (`docs/evidence/management-ssh.out`); `verify_network.sh` exited 0 with
   36/36 XRd management pings, IS-IS neighbours up, BGP VPNv4 baseline and all
   six CE-to-CE pings at 100% (`docs/evidence/network-baseline.out`).
+
+## 8. Graylog internal transport TLS and authentication (issue #6)
+
+Evidence: `docs/evidence/graylog-internal-tls.out`.
+
+- **Graylog UI/API HTTPS:** `GRAYLOG_HTTP_ENABLE_TLS=true` with the lab server
+  certificate/key (`graylog-syslog-tls`); plain HTTP on port 9000 fails
+  (`curl` rc 52), while HTTPS with `/srv/lab/graylog-ca.crt` verification
+  returns `ALIVE`. TLS 1.3 negotiated `TLS_AES_256_GCM_SHA384` and TLS 1.2
+  negotiated `ECDHE-RSA-AES256-GCM-SHA384`, both verify OK; CBC-SHA1 and
+  CBC-SHA256 suites were rejected.
+- **Graylog → OpenSearch:** security plugin enabled with TLS on transport and
+  HTTP using certs from `graylog-internal-tls`; explicit TLS 1.2/1.3 and
+  AEAD-only cipher lists in `opensearch.yml`/JVM options. Unauthenticated and
+  wrong-password requests get HTTP 401; the `graylog` user (bcrypt hash in the
+  out-of-band `graylog-db-auth` secret, mapped to `all_access`) gets cluster
+  health `yellow` (single node, 10 primary shards). TLS 1.3
+  `TLS_AES_128_GCM_SHA256` and TLS 1.2 `ECDHE-RSA-AES256-GCM-SHA384` verify OK;
+  CBC-SHA1/SHA256 suites were rejected with a handshake failure alert.
+- **Graylog → MongoDB:** `mongod --auth --tlsMode requireTLS`, TLS 1.0/1.1
+  disabled and explicit AEAD-only `opensslCipherConfig` /
+  `opensslCipherSuiteConfig`. Plaintext client is rejected; TLS without
+  credentials fails `listDatabases` with `requires authentication`; TLS+SCRAM
+  with the least-privilege `graylog` user (`readWrite` on `graylog`) returns
+  ping `1`. TLS 1.3 `TLS_AES_256_GCM_SHA384` and TLS 1.2
+  `ECDHE-RSA-AES256-GCM-SHA384` verify OK; CBC-SHA1/SHA256 suites were
+  rejected.
+- **No regression:** all 36 XRd routers remain present in the
+  `srv6ispcourse` stream over the existing syslog-over-TLS input; a new jump-PC
+  test message arrived in the stream (`OSL-CORE1-PC`); existing Graylog
+  messages (e.g. `OSL-CORE1-P1`) remain searchable over HTTPS; no Graylog
+  errors in the recent logs. Services remain ClusterIP-only except the existing
+  `graylog-syslog` externalIP `172.20.32.1:6514/tcp`.

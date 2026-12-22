@@ -22,6 +22,7 @@ import argparse
 import base64
 import json
 import pathlib
+import ssl
 import sys
 import urllib.error
 import urllib.request
@@ -36,8 +37,9 @@ DASHBOARD_TITLE = "srv6ispcourse - Device Logs"
 
 
 class Graylog:
-    def __init__(self, url: str, username: str, password: str) -> None:
+    def __init__(self, url: str, username: str, password: str, ssl_context: ssl.SSLContext | None = None) -> None:
         self.url = url.rstrip("/")
+        self.ssl_context = ssl_context
         self.auth = base64.b64encode(f"{username}:{password}".encode()).decode()
 
     def call(self, method: str, path: str, body: object | None = None) -> object:
@@ -52,7 +54,7 @@ class Graylog:
             headers["Content-Type"] = "application/json"
         req = urllib.request.Request(self.url + path, data=data, headers=headers, method=method)
         try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
+            with urllib.request.urlopen(req, timeout=30, context=self.ssl_context) as resp:
                 raw = resp.read().decode()
                 return json.loads(raw) if raw.strip() else None
         except urllib.error.HTTPError as exc:
@@ -275,12 +277,14 @@ def ensure_dashboard(g: Graylog) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--url", default="http://127.0.0.1:9000")
+    ap.add_argument("--url", default="https://127.0.0.1:9000")
     ap.add_argument("--username", default="admin")
     ap.add_argument("--password-file", default="/home/cave/graylog-admin-password")
+    ap.add_argument("--ca-file", default="/srv/lab/graylog-ca.crt")
     args = ap.parse_args()
     password = pathlib.Path(args.password_file).read_text().strip()
-    g = Graylog(args.url, args.username, password)
+    context = ssl.create_default_context(cafile=args.ca_file)
+    g = Graylog(args.url, args.username, password, ssl_context=context)
     try:
         inp = ensure_input(g)
         ensure_source_extractor(g, inp["id"])
