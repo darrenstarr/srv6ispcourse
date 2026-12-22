@@ -17,6 +17,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import math
 import pathlib
 import textwrap
 
@@ -375,29 +376,137 @@ def jump_pc_ssh_config() -> str:
 
 
 def positions() -> dict[str, tuple[int, int]]:
-    lats = [s["latitude"] for s in TOPO["sites"]]
-    lons = [s["longitude"] for s in TOPO["sites"]]
+    """Geographic layout with collision avoidance and side-by-side pairs.
+
+    Every site/router pair, dual-homed CE pair and the switch+PC pair is a
+    190x80 px block (two 80x80 node boxes with a 28 px gap so the link between
+    them stays visible).  Blocks start at their WGS84 latitude/longitude
+    projected onto a 2500x1550 canvas and are relaxed with a weak spring to
+    the geographic target plus hard rectangle separation, so dense areas such
+    as Oslo/Trondheim expand just enough while keeping rough geography.
+
+    Returns annotation positions (top-left of the 40x40 ReactFlow icon; the
+    boxed node card extends 20 px left and 13.5 px up / 66.5 px down).
+    """
+    W, H, margin = 2500, 1550, 90
+    pad, spring, iters = 26, 0.004, 6000
+    blocks: list[dict] = []
+
+    for site in TOPO["sites"]:
+        r1, r2 = site["routers"]
+        blocks.append(
+            {
+                "id": site["code"],
+                "lat": site["latitude"],
+                "lon": site["longitude"],
+                "members": [(r1, -54), (r2, 54)],
+            }
+        )
+
+    ce_by_site: dict[str, list[dict]] = {}
+    for c in TOPO["ces"]:
+        ce_by_site.setdefault(c["site"], []).append(c)
+    for site_name, cs in ce_by_site.items():
+        cs = sorted(cs, key=lambda c: c["name"])
+        lat, lon = cs[0]["latitude"], cs[0]["longitude"]
+        if len(cs) == 2:
+            members = [(cs[0]["name"], -54), (cs[1]["name"], 54)]
+        elif len(cs) == 1:
+            members = [(cs[0]["name"], 0)]
+        else:
+            raise SystemExit(f"unexpected CE site group {site_name}: {[c['name'] for c in cs]}")
+        blocks.append(
+            {"id": f"CE-{site_name}", "lat": lat, "lon": lon, "members": members}
+        )
+
+    # OSL-CORE1 access switch + Debian jump PC pair, anchored at OSL-CORE1.
+    osl = next(s_item for s_item in TOPO["sites"] if s_item["code"] == "OSL-CORE1")
+    blocks.append(
+        {
+            "id": "OSL-CORE1-EDGE",
+            "lat": osl["latitude"],
+            "lon": osl["longitude"],
+            "members": [(LAB["switch_node"], -54), (LAB["pc_node"], 54)],
+            "shift": (110, 110),
+        }
+    )
+
+    lats = [b["lat"] for b in blocks]
+    lons = [b["lon"] for b in blocks]
     lat_min, lat_max = min(lats), max(lats)
     lon_min, lon_max = min(lons), max(lons)
+    for b in blocks:
+        nx = (b["lon"] - lon_min) / (lon_max - lon_min)
+        ny = (lat_max - b["lat"]) / (lat_max - lat_min)
+        b["tx"] = margin + nx * (W - 2 * margin)
+        b["ty"] = margin + ny * (H - 2 * margin)
+        if "shift" in b:
+            b["tx"] += b["shift"][0]
+            b["ty"] += b["shift"][1]
+        b["hw"] = 94 if len(b["members"]) == 2 else 40
+        b["hh"] = 40
+        b["x"], b["y"] = b["tx"], b["ty"]
+
+    def overlapping():
+        out = []
+        for i in range(len(blocks)):
+            a = blocks[i]
+            for j in range(i + 1, len(blocks)):
+                b = blocks[j]
+                dx = b["x"] - a["x"]
+                dy = b["y"] - a["y"]
+                minx = a["hw"] + b["hw"] + pad
+                miny = a["hh"] + b["hh"] + pad
+                ox = minx - abs(dx)
+                oy = miny - abs(dy)
+                if ox > 0 and oy > 0:
+                    out.append((i, j, dx, dy, ox, oy))
+        return out
+
+    def separate(pairs, eps):
+        for i, j, dx, dy, ox, oy in pairs:
+            a, b = blocks[i], blocks[j]
+            if ox < oy:
+                sgn = 1 if dx > 0 else (-1 if dx < 0 else (1 if (i + j) % 2 else -1))
+                shift = ox / 2 + eps
+                a["x"] -= sgn * shift
+                b["x"] += sgn * shift
+            else:
+                sgn = 1 if dy > 0 else (-1 if dy < 0 else (1 if (i + j) % 2 else -1))
+                shift = oy / 2 + eps
+                a["y"] -= sgn * shift
+                b["y"] += sgn * shift
+
+    # Relaxation: springs pull blocks to geographic targets, collisions push apart.
+    for it in range(iters):
+        k = spring * (1.0 - it / iters)
+        for b in blocks:
+            b["x"] += (b["tx"] - b["x"]) * k
+            b["y"] += (b["ty"] - b["y"]) * k
+        for _ in range(3):
+            pairs = overlapping()
+            if not pairs:
+                break
+            separate(pairs, 0.02)
+        for b in blocks:
+            b["x"] = min(W - margin - b["hw"], max(margin + b["hw"], b["x"]))
+            b["y"] = min(H - margin - b["hh"], max(margin + b["hh"], b["y"]))
+
+    # Final overlap-free projection.
+    for _ in range(4000):
+        pairs = overlapping()
+        if not pairs:
+            break
+        separate(pairs, 0.05)
+
+    if overlapping():
+        raise SystemExit(f"layout has {len(overlapping())} overlapping block pairs")
+
     pos: dict[str, tuple[int, int]] = {}
-    for s in TOPO["sites"]:
-        x = 140 + (s["longitude"] - lon_min) / (lon_max - lon_min) * 2050
-        y = 1150 - (s["latitude"] - lat_min) / (lat_max - lat_min) * 1000
-        site_routers = [r for r in TOPO["routers"] if r["site"] == s["code"]]
-        for r in site_routers:
-            dx = -40 if r["pair_index"] == 0 else 40
-            pos[r["name"]] = (int(x + dx), int(y))
-    for i, c in enumerate(TOPO["ces"]):
-        # place CEs around their site (use own lat/lon)
-        x = 140 + (c.get("longitude", 10) - lon_min) / (lon_max - lon_min) * 2050
-        y = 1150 - (c.get("latitude", 60) - lat_min) / (lat_max - lat_min) * 1000
-        # CEs are near/inside the site; jitter deterministically
-        jx = ((i % 7) - 3) * 26
-        jy = ((i // 7) % 5 - 2) * 22 + 70
-        pos[c["name"]] = (int(x + jx), int(y + jy))
-    sx, sy = pos[TOPO["routers"][0]["name"]]
-    pos[LAB["switch_node"]] = (int(sx - 150), int(sy + 120))
-    pos[LAB["pc_node"]] = (int(sx - 150), int(sy + 200))
+    for b in blocks:
+        for name, off in b["members"]:
+            # Convert desired box centre to annotation (icon top-left) coordinate.
+            pos[name] = (int(round(b["x"] + off - 20)), int(round(b["y"] - 26.5)))
     return pos
 
 

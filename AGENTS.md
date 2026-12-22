@@ -152,10 +152,12 @@ generators, always write LF (`newline="\n"`) or normalize like `build_lab.py` do
     `srv6ispcourse.clab.yml.annotations.json`, NOT from `graph-posX/graph-posY` labels
     for nodes that already have an `interfacePattern` annotation (the legacy label
     migrator skips any node already present in annotations — this left 68 nodes stacked
-    at 0,0 with only the PC visible). `tools/build_lab.py` now emits the full annotations
-    JSON with `position` for all 69 nodes (from geographic coordinates). Keep that file
-    synced with the topology; if you regenerate, copy both files to bob and reload the
-    web UI.
+    at 0,0 with only the PC visible). `tools/build_lab.py` emits the full annotations
+    JSON with `position` for all 69 nodes: a geographic layout (source lat/lon projected
+    to a 2500x1550 canvas) with collision avoidance (min 26 px between 80x80 cards) and
+    all pairs (site routers, dual-homed CEs, switch+PC) side by side with a 28 px gap so
+    the link stays visible. Keep the annotations file synced with the topology; if you
+    regenerate, copy both files to bob and reload the web UI.
 13. **clab-api wedging**: while a long deploy/link creation runs, clab-api can block
     `/login` and other authenticated endpoints. If a client curl is killed/times out
     the request context cancels and can leave a partial lab; recover by restarting

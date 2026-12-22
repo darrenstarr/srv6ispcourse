@@ -9,552 +9,552 @@
     {
       "id": "OSL-CORE1-P1",
       "position": {
-        "x": 927,
-        "y": 1002
+        "x": 687,
+        "y": 908
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "OSL-CORE1-P2",
       "position": {
-        "x": 1007,
-        "y": 1002
+        "x": 795,
+        "y": 908
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "OSL-CORE2-P1",
       "position": {
-        "x": 938,
-        "y": 1000
+        "x": 738,
+        "y": 377
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "OSL-CORE2-P2",
       "position": {
-        "x": 1018,
-        "y": 1000
+        "x": 846,
+        "y": 377
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "KRS-CORE1-P1",
       "position": {
-        "x": 485,
-        "y": 1150
+        "x": 430,
+        "y": 1394
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "KRS-CORE1-P2",
       "position": {
-        "x": 565,
-        "y": 1150
+        "x": 538,
+        "y": 1394
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "SVG-CORE1-P1",
       "position": {
-        "x": 223,
-        "y": 1086
+        "x": 114,
+        "y": 969
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "SVG-CORE1-P2",
       "position": {
-        "x": 303,
-        "y": 1086
+        "x": 222,
+        "y": 969
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "BGO-CORE1-P1",
       "position": {
-        "x": 100,
-        "y": 963
+        "x": 110,
+        "y": 757
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "BGO-CORE1-P2",
       "position": {
-        "x": 180,
-        "y": 963
+        "x": 218,
+        "y": 757
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "TRD-CORE1-P1",
       "position": {
-        "x": 861,
-        "y": 697
+        "x": 672,
+        "y": 59
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "TRD-CORE1-P2",
       "position": {
-        "x": 941,
-        "y": 697
+        "x": 780,
+        "y": 59
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "OSL-PE1-1",
       "position": {
-        "x": 921,
-        "y": 1013
+        "x": 723,
+        "y": 1226
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "OSL-PE1-2",
       "position": {
-        "x": 1001,
-        "y": 1013
+        "x": 831,
+        "y": 1226
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "OSL-PE2-1",
       "position": {
-        "x": 956,
-        "y": 1020
+        "x": 754,
+        "y": 1332
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "OSL-PE2-2",
       "position": {
-        "x": 1036,
-        "y": 1020
+        "x": 862,
+        "y": 1332
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "OSL-PE3-1",
       "position": {
-        "x": 976,
-        "y": 1003
+        "x": 771,
+        "y": 1120
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "OSL-PE3-2",
       "position": {
-        "x": 1056,
-        "y": 1003
+        "x": 879,
+        "y": 1120
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "HAM-PE1-1",
       "position": {
-        "x": 992,
-        "y": 923
+        "x": 784,
+        "y": 696
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "HAM-PE1-2",
       "position": {
-        "x": 1072,
-        "y": 923
+        "x": 892,
+        "y": 696
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "RJU-PE1-1",
       "position": {
-        "x": 590,
-        "y": 1008
+        "x": 440,
+        "y": 1181
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "RJU-PE1-2",
       "position": {
-        "x": 670,
-        "y": 1008
+        "x": 548,
+        "y": 1181
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "BGO-PE1-1",
       "position": {
-        "x": 100,
-        "y": 967
+        "x": 110,
+        "y": 1181
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "BGO-PE1-2",
       "position": {
-        "x": 180,
-        "y": 967
+        "x": 218,
+        "y": 1181
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "AES-PE1-1",
       "position": {
-        "x": 236,
-        "y": 781
+        "x": 136,
+        "y": 651
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "AES-PE1-2",
       "position": {
-        "x": 316,
-        "y": 781
+        "x": 244,
+        "y": 651
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "NAM-PE1-1",
       "position": {
-        "x": 1275,
-        "y": 566
+        "x": 1027,
+        "y": 689
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "NAM-PE1-2",
       "position": {
-        "x": 1355,
-        "y": 566
+        "x": 1135,
+        "y": 689
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "MQN-PE1-1",
       "position": {
-        "x": 1424,
-        "y": 444
+        "x": 1155,
+        "y": 583
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "MQN-PE1-2",
       "position": {
-        "x": 1504,
-        "y": 444
+        "x": 1263,
+        "y": 583
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "GLO-PE1-1",
       "position": {
-        "x": 1394,
-        "y": 400
+        "x": 1129,
+        "y": 371
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "GLO-PE1-2",
       "position": {
-        "x": 1474,
-        "y": 400
+        "x": 1237,
+        "y": 371
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "BOO-PE1-1",
       "position": {
-        "x": 1487,
-        "y": 359
+        "x": 1209,
+        "y": 265
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "BOO-PE1-2",
       "position": {
-        "x": 1567,
-        "y": 359
+        "x": 1317,
+        "y": 265
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "TOS-PE1-1",
       "position": {
-        "x": 2150,
-        "y": 150
+        "x": 1777,
+        "y": 104
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "TOS-PE1-2",
       "position": {
-        "x": 2230,
-        "y": 150
+        "x": 1885,
+        "y": 104
       },
       "interfacePattern": "Gi0-0-0-{n:0}"
     },
     {
       "id": "CE-NTNU-1",
       "position": {
-        "x": 824,
-        "y": 724
+        "x": 673,
+        "y": 271
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-NTNU-2",
       "position": {
-        "x": 850,
-        "y": 724
+        "x": 781,
+        "y": 271
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-STOLAV-1",
       "position": {
-        "x": 875,
-        "y": 724
+        "x": 672,
+        "y": 165
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-STOLAV-2",
       "position": {
-        "x": 901,
-        "y": 724
+        "x": 780,
+        "y": 165
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-UIO-1",
       "position": {
-        "x": 976,
-        "y": 1028
+        "x": 714,
+        "y": 802
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-UIO-2",
       "position": {
-        "x": 1002,
-        "y": 1028
+        "x": 822,
+        "y": 802
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-UIB-1",
       "position": {
-        "x": 216,
-        "y": 989
+        "x": 110,
+        "y": 863
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-UIB-2",
       "position": {
-        "x": 60,
-        "y": 1011
+        "x": 218,
+        "y": 863
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-UIS-1",
       "position": {
-        "x": 143,
-        "y": 1138
+        "x": 110,
+        "y": 1287
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-UIS-2",
       "position": {
-        "x": 169,
-        "y": 1138
+        "x": 218,
+        "y": 1287
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-UIA-1",
       "position": {
-        "x": 628,
-        "y": 1191
+        "x": 438,
+        "y": 1287
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-UIA-2",
       "position": {
-        "x": 654,
-        "y": 1191
+        "x": 546,
+        "y": 1287
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-NMBU-1",
       "position": {
-        "x": 1009,
-        "y": 1074
+        "x": 720,
+        "y": 1438
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-NMBU-2",
       "position": {
-        "x": 1035,
-        "y": 1074
+        "x": 828,
+        "y": 1438
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-GJOVIK-1",
       "position": {
-        "x": 865,
-        "y": 998
+        "x": 687,
+        "y": 1014
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-GJOVIK-2",
       "position": {
-        "x": 891,
-        "y": 998
+        "x": 795,
+        "y": 1014
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-UIT-1",
       "position": {
-        "x": 2164,
-        "y": 220
+        "x": 1777,
+        "y": 210
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-UIT-2",
       "position": {
-        "x": 2190,
-        "y": 220
+        "x": 1885,
+        "y": 210
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-NGRID-OSL1",
       "position": {
-        "x": 983,
-        "y": 1071
+        "x": 720,
+        "y": 589
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-NGRID-OSL2",
       "position": {
-        "x": 1009,
-        "y": 1071
+        "x": 828,
+        "y": 589
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-NGRID-TRD1",
       "position": {
-        "x": 975,
-        "y": 771
+        "x": 669,
+        "y": 483
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-NGRID-TRD2",
       "position": {
-        "x": 819,
-        "y": 793
+        "x": 777,
+        "y": 483
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-NGRID-BGO1",
       "position": {
-        "x": 84,
-        "y": 1056
+        "x": 110,
+        "y": 1075
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-NGRID-SVG1",
       "position": {
-        "x": 172,
-        "y": 1186
+        "x": 124,
+        "y": 1393
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-NGRID-SUN1",
       "position": {
-        "x": 629,
-        "y": 855
+        "x": 493,
+        "y": 917
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-NGRID-ALT1",
       "position": {
-        "x": 2868,
-        "y": 219
+        "x": 2350,
+        "y": 104
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-HYDRO-KVI",
       "position": {
-        "x": 391,
-        "y": 1130
+        "x": 324,
+        "y": 1287
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-HYDRO-TON",
       "position": {
-        "x": 426,
-        "y": 1206
+        "x": 324,
+        "y": 1393
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-HYDRO-AUR",
       "position": {
-        "x": 345,
-        "y": 1032
+        "x": 328,
+        "y": 1075
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-HYDRO-SIM",
       "position": {
-        "x": 360,
-        "y": 1067
+        "x": 324,
+        "y": 1181
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "CE-HYDRO-SVA",
       "position": {
-        "x": 1404,
-        "y": 522
+        "x": 1179,
+        "y": 477
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "OSL-CORE1-SW",
       "position": {
-        "x": 777,
-        "y": 1122
+        "x": 901,
+        "y": 992
       },
       "interfacePattern": "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
     },
     {
       "id": "OSL-CORE1-PC",
       "position": {
-        "x": 777,
-        "y": 1202
+        "x": 1009,
+        "y": 992
       }
     }
   ],

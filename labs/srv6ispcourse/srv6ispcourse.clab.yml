@@ -25,8 +25,8 @@ topology:
       labels:
         topoViewer-role: linux
         site: OSL-CORE1
-        graph-posX: "777"
-        graph-posY: "1202"
+        graph-posX: "1009"
+        graph-posY: "992"
     # ---- OSL-CORE1 site access switch ----
     OSL-CORE1-SW:
       mgmt-ipv4: 172.20.32.251
@@ -39,8 +39,8 @@ topology:
       labels:
         topoViewer-role: switch
         site: OSL-CORE1
-        graph-posX: "777"
-        graph-posY: "1122"
+        graph-posX: "901"
+        graph-posY: "992"
     # ---- OSL-CORE1 P (router-id 10.0.255.1, mgmt 172.20.32.11) ----
     OSL-CORE1-P1:
       mgmt-ipv4: 172.20.32.11
@@ -56,8 +56,8 @@ topology:
         site: OSL-CORE1
         role: p
         router-id: 10.0.255.1
-        graph-posX: "927"
-        graph-posY: "1002"
+        graph-posX: "687"
+        graph-posY: "908"
     # ---- OSL-CORE1 P (router-id 10.0.255.2, mgmt 172.20.32.12) ----
     OSL-CORE1-P2:
       mgmt-ipv4: 172.20.32.12
@@ -73,8 +73,8 @@ topology:
         site: OSL-CORE1
         role: p
         router-id: 10.0.255.2
-        graph-posX: "1007"
-        graph-posY: "1002"
+        graph-posX: "795"
+        graph-posY: "908"
     # ---- OSL-CORE2 P (router-id 10.0.255.3, mgmt 172.20.32.13) ----
     OSL-CORE2-P1:
       mgmt-ipv4: 172.20.32.13
@@ -90,8 +90,8 @@ topology:
         site: OSL-CORE2
         role: p
         router-id: 10.0.255.3
-        graph-posX: "938"
-        graph-posY: "1000"
+        graph-posX: "738"
+        graph-posY: "377"
     # ---- OSL-CORE2 P (router-id 10.0.255.4, mgmt 172.20.32.14) ----
     OSL-CORE2-P2:
       mgmt-ipv4: 172.20.32.14
@@ -107,8 +107,8 @@ topology:
         site: OSL-CORE2
         role: p
         router-id: 10.0.255.4
-        graph-posX: "1018"
-        graph-posY: "1000"
+        graph-posX: "846"
+        graph-posY: "377"
     # ---- KRS-CORE1 P (router-id 10.0.255.5, mgmt 172.20.32.15) ----
     KRS-CORE1-P1:
       mgmt-ipv4: 172.20.32.15
@@ -124,8 +124,8 @@ topology:
         site: KRS-CORE1
         role: p
         router-id: 10.0.255.5
-        graph-posX: "485"
-        graph-posY: "1150"
+        graph-posX: "430"
+        graph-posY: "1394"
     # ---- KRS-CORE1 P (router-id 10.0.255.6, mgmt 172.20.32.16) ----
     KRS-CORE1-P2:
       mgmt-ipv4: 172.20.32.16
@@ -141,8 +141,8 @@ topology:
         site: KRS-CORE1
         role: p
         router-id: 10.0.255.6
-        graph-posX: "565"
-        graph-posY: "1150"
+        graph-posX: "538"
+        graph-posY: "1394"
     # ---- SVG-CORE1 P (router-id 10.0.255.7, mgmt 172.20.32.17) ----
     SVG-CORE1-P1:
       mgmt-ipv4: 172.20.32.17
@@ -158,8 +158,8 @@ topology:
         site: SVG-CORE1
         role: p
         router-id: 10.0.255.7
-        graph-posX: "223"
-        graph-posY: "1086"
+        graph-posX: "114"
+        graph-posY: "969"
     # ---- SVG-CORE1 P (router-id 10.0.255.8, mgmt 172.20.32.18) ----
     SVG-CORE1-P2:
       mgmt-ipv4: 172.20.32.18
@@ -175,8 +175,8 @@ topology:
         site: SVG-CORE1
         role: p
         router-id: 10.0.255.8
-        graph-posX: "303"
-        graph-posY: "1086"
+        graph-posX: "222"
+        graph-posY: "969"
     # ---- BGO-CORE1 P (router-id 10.0.255.9, mgmt 172.20.32.19) ----
     BGO-CORE1-P1:
       mgmt-ipv4: 172.20.32.19
@@ -192,8 +192,8 @@ topology:
         site: BGO-CORE1
         role: p
         router-id: 10.0.255.9
-        graph-posX: "100"
-        graph-posY: "963"
+        graph-posX: "110"
+        graph-posY: "757"
     # ---- BGO-CORE1 P (router-id 10.0.255.10, mgmt 172.20.32.20) ----
     BGO-CORE1-P2:
       mgmt-ipv4: 172.20.32.20
@@ -209,8 +209,8 @@ topology:
         site: BGO-CORE1
         role: p
         router-id: 10.0.255.10
-        graph-posX: "180"
-        graph-posY: "963"
+        graph-posX: "218"
+        graph-posY: "757"
     # ---- TRD-CORE1 P (router-id 10.0.255.11, mgmt 172.20.32.21) ----
     TRD-CORE1-P1:
       mgmt-ipv4: 172.20.32.21
@@ -226,8 +226,8 @@ topology:
         site: TRD-CORE1
         role: p
         router-id: 10.0.255.11
-        graph-posX: "861"
-        graph-posY: "697"
+        graph-posX: "672"
+        graph-posY: "59"
     # ---- TRD-CORE1 P (router-id 10.0.255.12, mgmt 172.20.32.22) ----
     TRD-CORE1-P2:
       mgmt-ipv4: 172.20.32.22
@@ -243,8 +243,8 @@ topology:
         site: TRD-CORE1
         role: p
         router-id: 10.0.255.12
-        graph-posX: "941"
-        graph-posY: "697"
+        graph-posX: "780"
+        graph-posY: "59"
     # ---- OSL-PE1 PE (router-id 10.0.255.13, mgmt 172.20.32.31) ----
     OSL-PE1-1:
       mgmt-ipv4: 172.20.32.31
@@ -260,8 +260,8 @@ topology:
         site: OSL-PE1
         role: pe
         router-id: 10.0.255.13
-        graph-posX: "921"
-        graph-posY: "1013"
+        graph-posX: "723"
+        graph-posY: "1226"
     # ---- OSL-PE1 PE (router-id 10.0.255.14, mgmt 172.20.32.32) ----
     OSL-PE1-2:
       mgmt-ipv4: 172.20.32.32
@@ -277,8 +277,8 @@ topology:
         site: OSL-PE1
         role: pe
         router-id: 10.0.255.14
-        graph-posX: "1001"
-        graph-posY: "1013"
+        graph-posX: "831"
+        graph-posY: "1226"
     # ---- OSL-PE2 PE (router-id 10.0.255.15, mgmt 172.20.32.33) ----
     OSL-PE2-1:
       mgmt-ipv4: 172.20.32.33
@@ -294,8 +294,8 @@ topology:
         site: OSL-PE2
         role: pe
         router-id: 10.0.255.15
-        graph-posX: "956"
-        graph-posY: "1020"
+        graph-posX: "754"
+        graph-posY: "1332"
     # ---- OSL-PE2 PE (router-id 10.0.255.16, mgmt 172.20.32.34) ----
     OSL-PE2-2:
       mgmt-ipv4: 172.20.32.34
@@ -311,8 +311,8 @@ topology:
         site: OSL-PE2
         role: pe
         router-id: 10.0.255.16
-        graph-posX: "1036"
-        graph-posY: "1020"
+        graph-posX: "862"
+        graph-posY: "1332"
     # ---- OSL-PE3 PE (router-id 10.0.255.17, mgmt 172.20.32.35) ----
     OSL-PE3-1:
       mgmt-ipv4: 172.20.32.35
@@ -328,8 +328,8 @@ topology:
         site: OSL-PE3
         role: pe
         router-id: 10.0.255.17
-        graph-posX: "976"
-        graph-posY: "1003"
+        graph-posX: "771"
+        graph-posY: "1120"
     # ---- OSL-PE3 PE (router-id 10.0.255.18, mgmt 172.20.32.36) ----
     OSL-PE3-2:
       mgmt-ipv4: 172.20.32.36
@@ -345,8 +345,8 @@ topology:
         site: OSL-PE3
         role: pe
         router-id: 10.0.255.18
-        graph-posX: "1056"
-        graph-posY: "1003"
+        graph-posX: "879"
+        graph-posY: "1120"
     # ---- HAM-PE1 PE (router-id 10.0.255.19, mgmt 172.20.32.37) ----
     HAM-PE1-1:
       mgmt-ipv4: 172.20.32.37
@@ -362,8 +362,8 @@ topology:
         site: HAM-PE1
         role: pe
         router-id: 10.0.255.19
-        graph-posX: "992"
-        graph-posY: "923"
+        graph-posX: "784"
+        graph-posY: "696"
     # ---- HAM-PE1 PE (router-id 10.0.255.20, mgmt 172.20.32.38) ----
     HAM-PE1-2:
       mgmt-ipv4: 172.20.32.38
@@ -379,8 +379,8 @@ topology:
         site: HAM-PE1
         role: pe
         router-id: 10.0.255.20
-        graph-posX: "1072"
-        graph-posY: "923"
+        graph-posX: "892"
+        graph-posY: "696"
     # ---- RJU-PE1 PE (router-id 10.0.255.21, mgmt 172.20.32.39) ----
     RJU-PE1-1:
       mgmt-ipv4: 172.20.32.39
@@ -396,8 +396,8 @@ topology:
         site: RJU-PE1
         role: pe
         router-id: 10.0.255.21
-        graph-posX: "590"
-        graph-posY: "1008"
+        graph-posX: "440"
+        graph-posY: "1181"
     # ---- RJU-PE1 PE (router-id 10.0.255.22, mgmt 172.20.32.40) ----
     RJU-PE1-2:
       mgmt-ipv4: 172.20.32.40
@@ -413,8 +413,8 @@ topology:
         site: RJU-PE1
         role: pe
         router-id: 10.0.255.22
-        graph-posX: "670"
-        graph-posY: "1008"
+        graph-posX: "548"
+        graph-posY: "1181"
     # ---- BGO-PE1 PE (router-id 10.0.255.23, mgmt 172.20.32.41) ----
     BGO-PE1-1:
       mgmt-ipv4: 172.20.32.41
@@ -430,8 +430,8 @@ topology:
         site: BGO-PE1
         role: pe
         router-id: 10.0.255.23
-        graph-posX: "100"
-        graph-posY: "967"
+        graph-posX: "110"
+        graph-posY: "1181"
     # ---- BGO-PE1 PE (router-id 10.0.255.24, mgmt 172.20.32.42) ----
     BGO-PE1-2:
       mgmt-ipv4: 172.20.32.42
@@ -447,8 +447,8 @@ topology:
         site: BGO-PE1
         role: pe
         router-id: 10.0.255.24
-        graph-posX: "180"
-        graph-posY: "967"
+        graph-posX: "218"
+        graph-posY: "1181"
     # ---- AES-PE1 PE (router-id 10.0.255.25, mgmt 172.20.32.43) ----
     AES-PE1-1:
       mgmt-ipv4: 172.20.32.43
@@ -464,8 +464,8 @@ topology:
         site: AES-PE1
         role: pe
         router-id: 10.0.255.25
-        graph-posX: "236"
-        graph-posY: "781"
+        graph-posX: "136"
+        graph-posY: "651"
     # ---- AES-PE1 PE (router-id 10.0.255.26, mgmt 172.20.32.44) ----
     AES-PE1-2:
       mgmt-ipv4: 172.20.32.44
@@ -481,8 +481,8 @@ topology:
         site: AES-PE1
         role: pe
         router-id: 10.0.255.26
-        graph-posX: "316"
-        graph-posY: "781"
+        graph-posX: "244"
+        graph-posY: "651"
     # ---- NAM-PE1 PE (router-id 10.0.255.27, mgmt 172.20.32.45) ----
     NAM-PE1-1:
       mgmt-ipv4: 172.20.32.45
@@ -498,8 +498,8 @@ topology:
         site: NAM-PE1
         role: pe
         router-id: 10.0.255.27
-        graph-posX: "1275"
-        graph-posY: "566"
+        graph-posX: "1027"
+        graph-posY: "689"
     # ---- NAM-PE1 PE (router-id 10.0.255.28, mgmt 172.20.32.46) ----
     NAM-PE1-2:
       mgmt-ipv4: 172.20.32.46
@@ -515,8 +515,8 @@ topology:
         site: NAM-PE1
         role: pe
         router-id: 10.0.255.28
-        graph-posX: "1355"
-        graph-posY: "566"
+        graph-posX: "1135"
+        graph-posY: "689"
     # ---- MQN-PE1 PE (router-id 10.0.255.29, mgmt 172.20.32.47) ----
     MQN-PE1-1:
       mgmt-ipv4: 172.20.32.47
@@ -532,8 +532,8 @@ topology:
         site: MQN-PE1
         role: pe
         router-id: 10.0.255.29
-        graph-posX: "1424"
-        graph-posY: "444"
+        graph-posX: "1155"
+        graph-posY: "583"
     # ---- MQN-PE1 PE (router-id 10.0.255.30, mgmt 172.20.32.48) ----
     MQN-PE1-2:
       mgmt-ipv4: 172.20.32.48
@@ -549,8 +549,8 @@ topology:
         site: MQN-PE1
         role: pe
         router-id: 10.0.255.30
-        graph-posX: "1504"
-        graph-posY: "444"
+        graph-posX: "1263"
+        graph-posY: "583"
     # ---- GLO-PE1 PE (router-id 10.0.255.31, mgmt 172.20.32.49) ----
     GLO-PE1-1:
       mgmt-ipv4: 172.20.32.49
@@ -566,8 +566,8 @@ topology:
         site: GLO-PE1
         role: pe
         router-id: 10.0.255.31
-        graph-posX: "1394"
-        graph-posY: "400"
+        graph-posX: "1129"
+        graph-posY: "371"
     # ---- GLO-PE1 PE (router-id 10.0.255.32, mgmt 172.20.32.50) ----
     GLO-PE1-2:
       mgmt-ipv4: 172.20.32.50
@@ -583,8 +583,8 @@ topology:
         site: GLO-PE1
         role: pe
         router-id: 10.0.255.32
-        graph-posX: "1474"
-        graph-posY: "400"
+        graph-posX: "1237"
+        graph-posY: "371"
     # ---- BOO-PE1 PE (router-id 10.0.255.33, mgmt 172.20.32.51) ----
     BOO-PE1-1:
       mgmt-ipv4: 172.20.32.51
@@ -600,8 +600,8 @@ topology:
         site: BOO-PE1
         role: pe
         router-id: 10.0.255.33
-        graph-posX: "1487"
-        graph-posY: "359"
+        graph-posX: "1209"
+        graph-posY: "265"
     # ---- BOO-PE1 PE (router-id 10.0.255.34, mgmt 172.20.32.52) ----
     BOO-PE1-2:
       mgmt-ipv4: 172.20.32.52
@@ -617,8 +617,8 @@ topology:
         site: BOO-PE1
         role: pe
         router-id: 10.0.255.34
-        graph-posX: "1567"
-        graph-posY: "359"
+        graph-posX: "1317"
+        graph-posY: "265"
     # ---- TOS-PE1 PE (router-id 10.0.255.35, mgmt 172.20.32.53) ----
     TOS-PE1-1:
       mgmt-ipv4: 172.20.32.53
@@ -634,8 +634,8 @@ topology:
         site: TOS-PE1
         role: pe
         router-id: 10.0.255.35
-        graph-posX: "2150"
-        graph-posY: "150"
+        graph-posX: "1777"
+        graph-posY: "104"
     # ---- TOS-PE1 PE (router-id 10.0.255.36, mgmt 172.20.32.54) ----
     TOS-PE1-2:
       mgmt-ipv4: 172.20.32.54
@@ -651,8 +651,8 @@ topology:
         site: TOS-PE1
         role: pe
         router-id: 10.0.255.36
-        graph-posX: "2230"
-        graph-posY: "150"
+        graph-posX: "1885"
+        graph-posY: "104"
     # ---- NTNU Gløshaugen (CUST-NTNU, AS 65101, mgmt 172.20.32.101) ----
     CE-NTNU-1:
       mgmt-ipv4: 172.20.32.101
@@ -663,8 +663,8 @@ topology:
         topoViewer-role: router
         site: NTNU Gløshaugen
         tenant: CUST-NTNU
-        graph-posX: "824"
-        graph-posY: "724"
+        graph-posX: "673"
+        graph-posY: "271"
     # ---- NTNU Gløshaugen (CUST-NTNU, AS 65102, mgmt 172.20.32.102) ----
     CE-NTNU-2:
       mgmt-ipv4: 172.20.32.102
@@ -675,8 +675,8 @@ topology:
         topoViewer-role: router
         site: NTNU Gløshaugen
         tenant: CUST-NTNU
-        graph-posX: "850"
-        graph-posY: "724"
+        graph-posX: "781"
+        graph-posY: "271"
     # ---- St. Olavs Hospital (CUST-STOLAV, AS 65103, mgmt 172.20.32.103) ----
     CE-STOLAV-1:
       mgmt-ipv4: 172.20.32.103
@@ -687,8 +687,8 @@ topology:
         topoViewer-role: router
         site: St. Olavs Hospital
         tenant: CUST-STOLAV
-        graph-posX: "875"
-        graph-posY: "724"
+        graph-posX: "672"
+        graph-posY: "165"
     # ---- St. Olavs Hospital (CUST-STOLAV, AS 65104, mgmt 172.20.32.104) ----
     CE-STOLAV-2:
       mgmt-ipv4: 172.20.32.104
@@ -699,8 +699,8 @@ topology:
         topoViewer-role: router
         site: St. Olavs Hospital
         tenant: CUST-STOLAV
-        graph-posX: "901"
-        graph-posY: "724"
+        graph-posX: "780"
+        graph-posY: "165"
     # ---- UiO Blindern (CUST-UIO, AS 65105, mgmt 172.20.32.105) ----
     CE-UIO-1:
       mgmt-ipv4: 172.20.32.105
@@ -711,8 +711,8 @@ topology:
         topoViewer-role: router
         site: UiO Blindern
         tenant: CUST-UIO
-        graph-posX: "976"
-        graph-posY: "1028"
+        graph-posX: "714"
+        graph-posY: "802"
     # ---- UiO Blindern (CUST-UIO, AS 65106, mgmt 172.20.32.106) ----
     CE-UIO-2:
       mgmt-ipv4: 172.20.32.106
@@ -723,8 +723,8 @@ topology:
         topoViewer-role: router
         site: UiO Blindern
         tenant: CUST-UIO
-        graph-posX: "1002"
-        graph-posY: "1028"
+        graph-posX: "822"
+        graph-posY: "802"
     # ---- UiB Nygårdshøyden (CUST-UIB, AS 65107, mgmt 172.20.32.107) ----
     CE-UIB-1:
       mgmt-ipv4: 172.20.32.107
@@ -735,8 +735,8 @@ topology:
         topoViewer-role: router
         site: UiB Nygårdshøyden
         tenant: CUST-UIB
-        graph-posX: "216"
-        graph-posY: "989"
+        graph-posX: "110"
+        graph-posY: "863"
     # ---- UiB Nygårdshøyden (CUST-UIB, AS 65108, mgmt 172.20.32.108) ----
     CE-UIB-2:
       mgmt-ipv4: 172.20.32.108
@@ -747,8 +747,8 @@ topology:
         topoViewer-role: router
         site: UiB Nygårdshøyden
         tenant: CUST-UIB
-        graph-posX: "60"
-        graph-posY: "1011"
+        graph-posX: "218"
+        graph-posY: "863"
     # ---- UiS Ullandhaug (CUST-UIS, AS 65109, mgmt 172.20.32.109) ----
     CE-UIS-1:
       mgmt-ipv4: 172.20.32.109
@@ -759,8 +759,8 @@ topology:
         topoViewer-role: router
         site: UiS Ullandhaug
         tenant: CUST-UIS
-        graph-posX: "143"
-        graph-posY: "1138"
+        graph-posX: "110"
+        graph-posY: "1287"
     # ---- UiS Ullandhaug (CUST-UIS, AS 65110, mgmt 172.20.32.110) ----
     CE-UIS-2:
       mgmt-ipv4: 172.20.32.110
@@ -771,8 +771,8 @@ topology:
         topoViewer-role: router
         site: UiS Ullandhaug
         tenant: CUST-UIS
-        graph-posX: "169"
-        graph-posY: "1138"
+        graph-posX: "218"
+        graph-posY: "1287"
     # ---- UiA Grimstad (CUST-UIA, AS 65111, mgmt 172.20.32.111) ----
     CE-UIA-1:
       mgmt-ipv4: 172.20.32.111
@@ -783,8 +783,8 @@ topology:
         topoViewer-role: router
         site: UiA Grimstad
         tenant: CUST-UIA
-        graph-posX: "628"
-        graph-posY: "1191"
+        graph-posX: "438"
+        graph-posY: "1287"
     # ---- UiA Grimstad (CUST-UIA, AS 65112, mgmt 172.20.32.112) ----
     CE-UIA-2:
       mgmt-ipv4: 172.20.32.112
@@ -795,8 +795,8 @@ topology:
         topoViewer-role: router
         site: UiA Grimstad
         tenant: CUST-UIA
-        graph-posX: "654"
-        graph-posY: "1191"
+        graph-posX: "546"
+        graph-posY: "1287"
     # ---- NMBU Ås (CUST-NMBU, AS 65113, mgmt 172.20.32.113) ----
     CE-NMBU-1:
       mgmt-ipv4: 172.20.32.113
@@ -807,8 +807,8 @@ topology:
         topoViewer-role: router
         site: NMBU Ås
         tenant: CUST-NMBU
-        graph-posX: "1009"
-        graph-posY: "1074"
+        graph-posX: "720"
+        graph-posY: "1438"
     # ---- NMBU Ås (CUST-NMBU, AS 65114, mgmt 172.20.32.114) ----
     CE-NMBU-2:
       mgmt-ipv4: 172.20.32.114
@@ -819,8 +819,8 @@ topology:
         topoViewer-role: router
         site: NMBU Ås
         tenant: CUST-NMBU
-        graph-posX: "1035"
-        graph-posY: "1074"
+        graph-posX: "828"
+        graph-posY: "1438"
     # ---- NTNU Gjøvik (CUST-GJOVIK, AS 65115, mgmt 172.20.32.115) ----
     CE-GJOVIK-1:
       mgmt-ipv4: 172.20.32.115
@@ -831,8 +831,8 @@ topology:
         topoViewer-role: router
         site: NTNU Gjøvik
         tenant: CUST-GJOVIK
-        graph-posX: "865"
-        graph-posY: "998"
+        graph-posX: "687"
+        graph-posY: "1014"
     # ---- NTNU Gjøvik (CUST-GJOVIK, AS 65116, mgmt 172.20.32.116) ----
     CE-GJOVIK-2:
       mgmt-ipv4: 172.20.32.116
@@ -843,8 +843,8 @@ topology:
         topoViewer-role: router
         site: NTNU Gjøvik
         tenant: CUST-GJOVIK
-        graph-posX: "891"
-        graph-posY: "998"
+        graph-posX: "795"
+        graph-posY: "1014"
     # ---- UiT Breivika (CUST-UIT, AS 65117, mgmt 172.20.32.117) ----
     CE-UIT-1:
       mgmt-ipv4: 172.20.32.117
@@ -855,8 +855,8 @@ topology:
         topoViewer-role: router
         site: UiT Breivika
         tenant: CUST-UIT
-        graph-posX: "2164"
-        graph-posY: "220"
+        graph-posX: "1777"
+        graph-posY: "210"
     # ---- UiT Breivika (CUST-UIT, AS 65118, mgmt 172.20.32.118) ----
     CE-UIT-2:
       mgmt-ipv4: 172.20.32.118
@@ -867,8 +867,8 @@ topology:
         topoViewer-role: router
         site: UiT Breivika
         tenant: CUST-UIT
-        graph-posX: "2190"
-        graph-posY: "220"
+        graph-posX: "1885"
+        graph-posY: "210"
     # ---- Oslo HQ (Nydalen) (CORP-IT, AS 65119, mgmt 172.20.32.119) ----
     CE-NGRID-OSL1:
       mgmt-ipv4: 172.20.32.119
@@ -879,8 +879,8 @@ topology:
         topoViewer-role: router
         site: Oslo HQ (Nydalen)
         tenant: CORP-IT
-        graph-posX: "983"
-        graph-posY: "1071"
+        graph-posX: "720"
+        graph-posY: "589"
     # ---- Oslo HQ (Nydalen) (CORP-IT, AS 65120, mgmt 172.20.32.120) ----
     CE-NGRID-OSL2:
       mgmt-ipv4: 172.20.32.120
@@ -891,8 +891,8 @@ topology:
         topoViewer-role: router
         site: Oslo HQ (Nydalen)
         tenant: CORP-IT
-        graph-posX: "1009"
-        graph-posY: "1071"
+        graph-posX: "828"
+        graph-posY: "589"
     # ---- Trondheim Regional (CORP-IT, AS 65121, mgmt 172.20.32.121) ----
     CE-NGRID-TRD1:
       mgmt-ipv4: 172.20.32.121
@@ -903,8 +903,8 @@ topology:
         topoViewer-role: router
         site: Trondheim Regional
         tenant: CORP-IT
-        graph-posX: "975"
-        graph-posY: "771"
+        graph-posX: "669"
+        graph-posY: "483"
     # ---- Trondheim Regional (CORP-IT, AS 65122, mgmt 172.20.32.122) ----
     CE-NGRID-TRD2:
       mgmt-ipv4: 172.20.32.122
@@ -915,8 +915,8 @@ topology:
         topoViewer-role: router
         site: Trondheim Regional
         tenant: CORP-IT
-        graph-posX: "819"
-        graph-posY: "793"
+        graph-posX: "777"
+        graph-posY: "483"
     # ---- Bergen Regional (CORP-IT, AS 65123, mgmt 172.20.32.123) ----
     CE-NGRID-BGO1:
       mgmt-ipv4: 172.20.32.123
@@ -927,8 +927,8 @@ topology:
         topoViewer-role: router
         site: Bergen Regional
         tenant: CORP-IT
-        graph-posX: "84"
-        graph-posY: "1056"
+        graph-posX: "110"
+        graph-posY: "1075"
     # ---- Sandnes Regional (CORP-IT, AS 65124, mgmt 172.20.32.124) ----
     CE-NGRID-SVG1:
       mgmt-ipv4: 172.20.32.124
@@ -939,8 +939,8 @@ topology:
         topoViewer-role: router
         site: Sandnes Regional
         tenant: CORP-IT
-        graph-posX: "172"
-        graph-posY: "1186"
+        graph-posX: "124"
+        graph-posY: "1393"
     # ---- Sunndalsøra Base (CORP-IT, AS 65125, mgmt 172.20.32.125) ----
     CE-NGRID-SUN1:
       mgmt-ipv4: 172.20.32.125
@@ -951,8 +951,8 @@ topology:
         topoViewer-role: router
         site: Sunndalsøra Base
         tenant: CORP-IT
-        graph-posX: "629"
-        graph-posY: "855"
+        graph-posX: "493"
+        graph-posY: "917"
     # ---- Alta North Base (CORP-IT, AS 65126, mgmt 172.20.32.126) ----
     CE-NGRID-ALT1:
       mgmt-ipv4: 172.20.32.126
@@ -963,8 +963,8 @@ topology:
         topoViewer-role: router
         site: Alta North Base
         tenant: CORP-IT
-        graph-posX: "2868"
-        graph-posY: "219"
+        graph-posX: "2350"
+        graph-posY: "104"
     # ---- Kvilldal (OT-SCADA, AS 65127, mgmt 172.20.32.127) ----
     CE-HYDRO-KVI:
       mgmt-ipv4: 172.20.32.127
@@ -975,8 +975,8 @@ topology:
         topoViewer-role: router
         site: Kvilldal
         tenant: OT-SCADA
-        graph-posX: "391"
-        graph-posY: "1130"
+        graph-posX: "324"
+        graph-posY: "1287"
     # ---- Tonstad (OT-SCADA, AS 65128, mgmt 172.20.32.128) ----
     CE-HYDRO-TON:
       mgmt-ipv4: 172.20.32.128
@@ -987,8 +987,8 @@ topology:
         topoViewer-role: router
         site: Tonstad
         tenant: OT-SCADA
-        graph-posX: "426"
-        graph-posY: "1206"
+        graph-posX: "324"
+        graph-posY: "1393"
     # ---- Aurland I (OT-SCADA, AS 65129, mgmt 172.20.32.129) ----
     CE-HYDRO-AUR:
       mgmt-ipv4: 172.20.32.129
@@ -999,8 +999,8 @@ topology:
         topoViewer-role: router
         site: Aurland I
         tenant: OT-SCADA
-        graph-posX: "345"
-        graph-posY: "1032"
+        graph-posX: "328"
+        graph-posY: "1075"
     # ---- Sy-Sima (OT-SCADA, AS 65130, mgmt 172.20.32.130) ----
     CE-HYDRO-SIM:
       mgmt-ipv4: 172.20.32.130
@@ -1011,8 +1011,8 @@ topology:
         topoViewer-role: router
         site: Sy-Sima
         tenant: OT-SCADA
-        graph-posX: "360"
-        graph-posY: "1067"
+        graph-posX: "324"
+        graph-posY: "1181"
     # ---- Svartisen (OT-SCADA, AS 65131, mgmt 172.20.32.131) ----
     CE-HYDRO-SVA:
       mgmt-ipv4: 172.20.32.131
@@ -1023,8 +1023,8 @@ topology:
         topoViewer-role: router
         site: Svartisen
         tenant: OT-SCADA
-        graph-posX: "1404"
-        graph-posY: "522"
+        graph-posX: "1179"
+        graph-posY: "477"
 
   links:
     # ---- Backbone inter-site fiber links (38) ----
