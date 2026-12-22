@@ -620,10 +620,53 @@ def main() -> None:
     )
     (LAB_DIR / "jump-pc" / "entrypoint.sh").write_text(entrypoint, encoding="utf-8", newline="\n")
 
-    # Topology YAML
+    # Topology YAML + saved viewer layout (annotations JSON)
     pos = positions()
     (LAB_DIR / "srv6ispcourse.clab.yml").write_text(
         emit_clab_yaml(pos), encoding="utf-8"
+    )
+    # The containerlab web TopoViewer uses the annotations JSON for node
+    # positions.  Nodes that already have an interfacePattern annotation are
+    # skipped by the legacy graph-posX/graph-posY migration, so we emit the
+    # positions directly here (derived from geographic site coordinates).
+    iol_pattern = "e0/{n:1-3},e1/{n:0-3},e2/{n:0-3},e3/{n:0-3},e4/{n:0-3},e5/{n:0-3},e6/{n:0-3},e7/{n:0-3},e8/{n:0-3},e9/{n:0-3}"
+    xrd_pattern = "Gi0-0-0-{n:0}"
+    node_ann = []
+    for r in TOPO["routers"]:
+        node_ann.append({
+            "id": r["name"],
+            "position": {"x": pos[r["name"]][0], "y": pos[r["name"]][1]},
+            "interfacePattern": xrd_pattern,
+        })
+    for c in TOPO["ces"]:
+        node_ann.append({
+            "id": c["name"],
+            "position": {"x": pos[c["name"]][0], "y": pos[c["name"]][1]},
+            "interfacePattern": iol_pattern,
+        })
+    node_ann.append({
+        "id": LAB["switch_node"],
+        "position": {"x": pos[LAB["switch_node"]][0], "y": pos[LAB["switch_node"]][1]},
+        "interfacePattern": iol_pattern,
+    })
+    node_ann.append({
+        "id": LAB["pc_node"],
+        "position": {"x": pos[LAB["pc_node"]][0], "y": pos[LAB["pc_node"]][1]},
+    })
+    annotations = {
+        "freeTextAnnotations": [],
+        "freeShapeAnnotations": [],
+        "trafficRateAnnotations": [],
+        "scriptButtonAnnotations": [],
+        "groupStyleAnnotations": [],
+        "networkNodeAnnotations": [],
+        "nodeAnnotations": node_ann,
+        "edgeAnnotations": [],
+        "aliasEndpointAnnotations": [],
+        "viewerSettings": {"nodeStyle": "boxed"},
+    }
+    (LAB_DIR / "srv6ispcourse.clab.yml.annotations.json").write_text(
+        json.dumps(annotations, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
 
     # Verification scripts

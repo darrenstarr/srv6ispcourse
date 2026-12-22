@@ -54,6 +54,7 @@ docs/
 keys/                          Public keys only (RSA + ed25519); NEVER put private keys here
 labs/srv6ispcourse/
   srv6ispcourse.clab.yml       Generated containerlab topology (69 nodes, 110 links)
+  srv6ispcourse.clab.yml.annotations.json  Saved TopoViewer node positions (all 69 nodes)
   configs/xrd/*.cfg            36 XRd startup configs
   configs/ce/*.partial         31 IOL CE startup configs
   configs/switch/OSL-CORE1-SW.partial

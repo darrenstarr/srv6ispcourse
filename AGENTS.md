@@ -41,7 +41,7 @@ instance.
 | `tools/build_lab.py` | Generates `labs/srv6ispcourse/` (YAML, XRd/IOL/switch configs, jump PC files, verify scripts) |
 | `tools/gen_docs.py` | Generates `docs/addressing.md` and `docs/management.md` |
 | `keys/*.pub` | **Public** SSH keys only (RSA `darren-workvm_rsa.pub`, ed25519 `darren-erzascarlet_ed25519.pub`) |
-| `labs/srv6ispcourse/` | Generated containerlab lab directory (also synced to `/home/cave/.clab/srv6ispcourse` on `bob`) |
+| `labs/srv6ispcourse/` | Generated containerlab lab directory incl. `srv6ispcourse.clab.yml.annotations.json` (saved TopoViewer positions for all 69 nodes); synced to `/home/cave/.clab/srv6ispcourse` on `bob` |
 | `labs/srv6ispcourse/xrd-wrapper/` | Wrapper image `srv6ispcourse/xrd-cp:27.1.1.20I` adding `XR_BOOT_DELAY` sleep before XRd init |
 | `labs/srv6ispcourse/jump-pc/` | Debian 12 jump PC Dockerfile/entrypoint/authorized_keys/ssh_config |
 | `docs/` | Design, topology, addressing, management, deployment, course outline, verification evidence |
@@ -148,7 +148,15 @@ generators, always write LF (`newline="\n"`) or normalize like `build_lab.py` do
     Do not collapse dual-homed pairs to a shared AS without also configuring
     `as-override`/same-AS multihoming, or their loopbacks will not be exchanged
     (eBGP AS-loop prevention on the PE). This is documented as a possible course lab.
-12. **clab-api wedging**: while a long deploy/link creation runs, clab-api can block
+12. **TopoViewer node positions**: the web TopoViewer reads positions from
+    `srv6ispcourse.clab.yml.annotations.json`, NOT from `graph-posX/graph-posY` labels
+    for nodes that already have an `interfacePattern` annotation (the legacy label
+    migrator skips any node already present in annotations — this left 68 nodes stacked
+    at 0,0 with only the PC visible). `tools/build_lab.py` now emits the full annotations
+    JSON with `position` for all 69 nodes (from geographic coordinates). Keep that file
+    synced with the topology; if you regenerate, copy both files to bob and reload the
+    web UI.
+13. **clab-api wedging**: while a long deploy/link creation runs, clab-api can block
     `/login` and other authenticated endpoints. If a client curl is killed/times out
     the request context cancels and can leave a partial lab; recover by restarting
     the `clab-api` container (running lab containers are unaffected), then clean up
