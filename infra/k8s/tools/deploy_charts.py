@@ -24,6 +24,7 @@ CHARTS = {
     "graylog": ("graylog", "logging"),
     "monitoring": ("monitoring", "monitoring"),
     "otel": ("otel-collector", "telemetry"),
+    "mdtgateway": ("mdt-gateway", "telemetry"),
     "gitlab": ("gitlab", "gitlab"),
 }
 

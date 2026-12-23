@@ -346,6 +346,11 @@ Host OSL-CORE1-SW osl-core1-sw
   HostName 172.20.32.251
   User cave
 
+# IOS-XE gNMI target (c8000v)
+Host OSL-CORE1-XE1 osl-core1-xe1
+  HostName 172.20.32.60
+  User cave
+
 # Management IP wildcard: XRd/IOL devices all use user cave
 Host 172.20.32.*
   User cave

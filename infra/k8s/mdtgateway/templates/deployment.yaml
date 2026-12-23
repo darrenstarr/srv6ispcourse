@@ -1,0 +1,97 @@
+# meridianciscomdt gNMI-to-OTLP gateway.
+#
+# Security intent (AGENTS.md 4.1):
+#   - gNMI dial-in target is verified with the lab CA and authenticated with
+#     the gnmi-client certificate (mTLS, cert-only unless AAA files are added).
+#   - OTLP export uses mTLS with the mdt-gateway otel-client certificate.
+#   - No inbound network listener: the health endpoint binds 127.0.0.1 inside
+#     the pod and is probed with `-healthcheck` via exec.
+#   - Non-root, read-only root filesystem, all capabilities dropped.
+#   - Private keys come from the out-of-band `mdt-gateway-tls` Secret.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mdt-gateway-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: mdt-gateway
+data:
+  config.yaml: |
+{{ .Files.Get .Values.configFile | indent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mdt-gateway
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: mdt-gateway
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mdt-gateway
+  template:
+    metadata:
+      labels:
+        app: mdt-gateway
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mdt-gateway
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - -config
+            - /etc/meridianciscomdt/config.yaml
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          livenessProbe:
+            exec:
+              command:
+                - /meridianciscomdt
+                - -config
+                - /etc/meridianciscomdt/config.yaml
+                - -healthcheck
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            failureThreshold: 6
+          readinessProbe:
+            exec:
+              command:
+                - /meridianciscomdt
+                - -config
+                - /etc/meridianciscomdt/config.yaml
+                - -healthcheck
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 12
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/meridianciscomdt/config.yaml
+              subPath: config.yaml
+              readOnly: true
+            - name: tls
+              mountPath: /etc/meridianciscomdt/pki
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: mdt-gateway-config
+        - name: tls
+          secret:
+            secretName: {{ .Values.tlsSecret }}
+            defaultMode: 0440

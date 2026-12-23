@@ -39,8 +39,9 @@ SSH_OPTS = [
     "-o", "LogLevel=ERROR",
 ]
 XRDS = [f"172.20.32.{i}" for i in list(range(11, 23)) + list(range(31, 55))]
-# Only the IOL-L2 switch supports TLS syslog; the IOL L3 CE image does not (issue #2).
-IOLS = ["172.20.32.251"]
+# Only the IOL-L2 switch and the c8000v IOS-XE target support TLS syslog;
+# the IOL L3 CE image does not (issue #2).
+IOLS = ["172.20.32.251", "172.20.32.60"]
 WORKERS = int(os.environ.get("WORKERS", "6"))
 
 

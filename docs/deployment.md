@@ -53,7 +53,7 @@ with the lab CA certificate. See `docs/graylog.md`.
 
 ## 3. Build local images on bob
 
-The lab uses two locally built images (public base images are already present on bob):
+The lab uses locally built images (public base images are already present on bob):
 
 ```bash
 # staggered XRd wrapper (adds XR_BOOT_DELAY before /usr/local/sbin/init)
@@ -65,12 +65,23 @@ cd /home/cave/.clab/srv6ispcourse/jump-pc
 docker build -t srv6ispcourse/jump-pc:debian12 .
 ```
 
+`OSL-CORE1-XE1` uses the thin vrnetlab image `srv6ispcourse/c8000v:17.10.01a`
+(base `ghcr.io/srl-labs/vrnetlab-base:0.3.0` + vrnetlab `cisco/c8000v`
+`launch.py` and common scripts) and bind-mounts the base qcow2 read-only at
+`/c8000v-17.10.01a.qcow2`. The host qcow2
+`/srv/lab/images/c8000v-17.10.01a/virtioa.qcow2` was cleaned with a c8000v
+`factory-reset all` (the pnetlab original had a saved `objstore:/iosxe_config`
+that made CVAC ignore containerlab `startup-config`; original kept as
+`virtioa.pnetlab-orig.qcow2`). See `docs/mdt-gateway.md` for the full story
+and the IOS-XE gNMI image gap. The c8000v image can be rebuilt from the
+minimal image + bind mount without re-baking the 2 GB qcow2.
+
 ## 4. Validate topology (optional, read-only)
 
 ```bash
 cd /home/cave/.clab/srv6ispcourse
 containerlab validate -t srv6ispcourse.clab.yml
-# Topology is valid name=srv6ispcourse nodes=69 links=110
+# Topology is valid name=srv6ispcourse nodes=70 links=111
 ```
 
 If run as `cave`, validation can stop at the jump-pc bind path with
@@ -110,13 +121,15 @@ for ip in $(seq 11 22) $(seq 31 54); do ping -c1 -W1 172.20.32.$ip >/dev/null ||
 ## 5a. Provision the Graylog CA on devices
 
 After the XRd routers have booted, import and confirm the lab CA trustpoint on
-all 36 XRd routers and `OSL-CORE1-SW` (the 31 IOL L3 CEs do not support TLS
-syslog and are excluded; see issue #2). The script is idempotent; re-run it if
-a router logs `Failed to find the issuer CA certificate`:
+all 36 XRd routers, `OSL-CORE1-SW` and `OSL-CORE1-XE1` (the 31 IOL L3 CEs do
+not support TLS syslog and are excluded; see issue #2). The script is
+idempotent; re-run it if a router logs `Failed to find the issuer CA
+certificate`. Use `WORKERS=2` if many XRd logins fail with the XRd SSH rate
+limit:
 
 ```bash
-python3 /home/cave/.clab/srv6ispcourse/scripts/provision_syslog_ca.py
-# SUMMARY total=37 imported=... skipped=... failed=0
+WORKERS=2 python3 /home/cave/.clab/srv6ispcourse/scripts/provision_syslog_ca.py
+# SUMMARY total=38 imported=... skipped=... failed=0
 ```
 
 The script answers the interactive `Do you accept this certificate? [yes/no]`

@@ -1,6 +1,6 @@
 # Kubernetes stacks on bob (`srv6ispcourse`)
 
-The lab services run in k3s on `bob` (`cave@10.2.0.3`) as four local Helm
+The lab services run in k3s on `bob` (`cave@10.2.0.3`) as five local Helm
 charts. Every chart keeps the existing ClusterIP/loopback-only security model
 and the encryption-first policy in `AGENTS.md` 4.1.
 
@@ -9,6 +9,7 @@ and the encryption-first policy in `AGENTS.md` 4.1.
 | `graylog/` | `graylog` / `logging` | Graylog 6.3.15 + OpenSearch 2.19.9 + MongoDB 7.0 (TLS syslog 6514) |
 | `monitoring/` | `monitoring` / `monitoring` | Prometheus 3.17.0 + snmp_exporter 0.31.0 (mTLS) |
 | `otel/` | `otel-collector` / `telemetry` | OpenTelemetry Collector 0.167.0 (mTLS OTLP) |
+| `mdtgateway/` | `mdt-gateway` / `telemetry` | `meridianciscomdt` gNMI-to-OTLP gateway (mTLS gNMI + mTLS OTLP) |
 | `gitlab/` | `gitlab` / `gitlab` | GitLab CE 19.5.3 (HTTPS 8443) |
 
 `namespaces.yaml` creates the four namespaces. Supporting helper scripts are

@@ -234,8 +234,19 @@ design, generator change or host/service change.
 - **CE homing/addresses**: generated in `docs/addressing.md` + `docs/topology.md`.
 - **Management**: mgmt network `clab-srv6ispcourse` `172.20.32.0/22`
   (IPv6 `3fff:172:20:32::/64`); static mgmt IPs: core XRd P1/P2 `.11`–`.22`,
-  PE XRd `-1/-2` `.31`–`.54`, CE `.101`–`.131`, switch `.251`, jump PC `.250`.
-  Jump PC (Debian) `eth1` is plugged into `OSL-CORE1-SW` `Ethernet0/1`.
+  PE XRd `-1/-2` `.31`–`.54`, CE `.101`–`.131`, switch `.251`, jump PC `.250`,
+  `OSL-CORE1-XE1` c8000v `.60`. Jump PC (Debian) `eth1` is plugged into
+  `OSL-CORE1-SW` `Ethernet0/1`; `OSL-CORE1-XE1` `Gi2` plugs into
+  `OSL-CORE1-SW` `Ethernet0/2`. Lab size: **70 nodes / 111 links**.
+- **IOS-XE target (`OSL-CORE1-XE1`)**: c8000v IOS-XE 17.10.01a, thin vrnetlab
+  image binding the cleaned qcow2 `/srv/lab/images/c8000v-17.10.01a/virtioa.qcow2`
+  (factory-reset cleaned object store; original kept as
+  `virtioa.pnetlab-orig.qcow2`), VRF `clab-mgmt` on Gi1, strict `MGMT-IN` /
+  `DATA-IN` ACLs, RFC 5425 TLS syslog, `license network-premier/dna-premier`.
+  **17.10.01a lacks gNMI** (`gnxi`/`gnmib` absent); CSR1000v 17.3.5 and IOL
+  also lack gNMI and no cat9kv image exists — a gNMI-capable IOS-XE image
+  (c8000v 17.14+ or cat9kv/c9300) is required before the gNMI gateway can
+  point at a real IOS-XE target. See `docs/mdt-gateway.md`.
 
 ---
 
@@ -287,12 +298,77 @@ its own issue/project tooling (currently none).
       bridge, lab CA at `/srv/lab/graylog-ca.crt` (public; keys host-only).
       Issues #1-#6 track device TLS syslog config, Graylog stream/retention,
       internal TLS hardening, and docs.
+- [x] `OSL-CORE1-XE1` c8000v (IOS-XE 17.10.01a) added to the lab with hardened
+      mgmt ACLs, TLS syslog, lab PKI trustpoint and gNMI-ready startup config;
+      `meridianciscomdt` gNMI-to-OTLP gateway project and Helm chart created,
+      gateway verified against a local mTLS gNMI test server + real OTel
+      collector. Blocked on a gNMI-capable IOS-XE image for a real IOS-XE
+      target (c8000v 17.10 / CSR 17.3 / IOL lack gNMI; no cat9kv image).
 - [ ] Future course modules: IPv6 customer VPNs, EVPN, Flex-Algo, MACsec, netem latency
       impairment, site-failure experiments, CE Linux hosts, real IOS-XE CE images.
 
 ---
 
 ## 8. Progress Log
+
+### 2026-12-23 — IOS-XE c8000v lab node; `meridianciscomdt` gNMI→OTLP gateway; IOS-XE gNMI image blocker
+- Built the `OSL-CORE1-XE1` c8000v node into the lab (`70 nodes / 111 links`):
+  mgmt `172.20.32.60` on VRF `clab-mgmt` (`CLAB_MGMT_PASSTHROUGH=true`), Gi2
+  `192.0.2.1/30` linked to `OSL-CORE1-SW:Ethernet0/2` (updated switch port
+  description), startup config includes `platform console serial`,
+  `license boot level network-premier addon dna-premier`, SSH key for cave,
+  RFC 5425 TLS syslog (`GRAYLOG_CA`), `MGMT-IN` (only `172.20.32.1:57400` gNMI,
+  `172.20.32.1:6514` syslog return, SSH from `.1`/`.250`, ICMP; deny+log all)
+  and `DATA-IN` (deny+log all), `do write memory`.
+- c8000v image handling: the pnetlab qcow2 carried a saved
+  `objstore:/iosxe_config` so IOS-XE CVAC ignored containerlab `startup-config`
+  (`%CVAC-4-FILE_IGNORED`). Cleaned a copy with KVM + `factory-reset all`
+  ("Cleaning Object Store") + full reboot + clean QEMU SIGTERM; checked with
+  `qemu-img check`; swapped `/srv/lab/images/c8000v-17.10.01a/virtioa.qcow2`
+  (original kept as `virtioa.pnetlab-orig.qcow2`). Image
+  `srv6ispcourse/c8000v:17.10.01a` is now a thin vrnetlab-base image binding the
+  qcow2 read-only (no 2 GB Docker layer). Verified the containerlab config is
+  applied (`CVAC Configuration has been applied`, hostname/ACL/trustpoint/syslog).
+- Added `labs/srv6ispcourse/scripts/provision_mdt_gnmi.py`: issues the
+  IOS-XE server cert from the lab CA into `/srv/lab/graylog-pki`, builds a
+  legacy PKCS#12 (IOS-XE 17.10 rejects OpenSSL 3 PBES2), uploads via SCP with
+  random one-time password, imports into trustpoint `GNMI_TRUST`, deletes the
+  bundle, disables SCP, configures `gnxi secure-server`/client-auth/port 57400
+  when supported, saves config. On 17.10.01a the `gnxi` CLI is absent; script
+  exits 3 with a clear message after keeping PKI/ACL/SCP hygiene. Manual
+  import verified `CRYPTO_PKI: Imported PKCS12 file successfully` and
+  `Trustpoint GNMI_TRUST: ... Certificate configured.`. Imported Graylog CA
+  on XE via `provision_syslog_ca.py` (added `.60` to IOLS).
+- Created `C:\Development\MeridianSystem\meridianciscomdt` (Go service on
+  `github.com/openconfig/gnmic/pkg/api`): strict YAML config rejecting
+  insecure/skip-verify, explicit TLS1.2/1.3 ECDHE+AEAD/mTLS, gNMI Capabilities +
+  STREAM SubscribeStreamChan, leaf-to-OTLP translation (numeric gauges, counter
+  sums, bool 0/1, strings as value attr, path keys/array_index attributes,
+  resource attributes), batching OTLP gRPC mTLS exporter, loopback-only health
+  endpoint, unit tests. Added `srv6course/infra/k8s/mdtgateway` Helm chart and
+  `telemetry/mdt-gateway-tls` secret (`gnmi-client`, `otel-client` certs via
+  `provision_secrets.py --chart mdtgateway`); image `meridianciscomdt:0.1.0`
+  imported into k3s containerd. `deploy_charts.py` knows `mdtgateway`; chart
+  not deployed until a gNMI target exists (`verify_charts.sh` treats it optional;
+  lab count now 70).
+- Verified gateway end-to-end against a local mTLS gNMI test server and the real
+  `otel-collector` (`10.43.216.221:4317`): Capabilities + Subscribe in sync,
+  495+ points / 164 OTLP batches, 0 errors/dropped, collector debug logs show
+  3 metrics / 3 datapoints per 2 s; TLS 1.3 and TLS 1.2 ECDHE-AES-GCM accepted,
+  no-client-cert rejected, TLS 1.1 unavailable. Evidence:
+  `docs/evidence/mdt-gateway-verification.out`; runbook `docs/mdt-gateway.md`.
+- **Blocker**: available pnetlab images lack IOS-XE gNMI — c8000v 17.10.01a
+  (probe) has no `gnxi`/`gnmib`, CSR1000v 17.03.02 (reports 17.3.5, probed)
+  also has no `gnxi`, IOL-L2/IOL-L3 have no gNMI, cat9000v image directory is
+  empty. Need a c8000v IOS-XE 17.14+ or Catalyst 9000v/C9300 image to replace
+  the c8000v qcow2 and run `provision_mdt_gnmi.py` + deploy the chart.
+- Incident: host root disk `/dev/md0` (`/var/lib/containerd`, `/var/lib/libvirt`)
+  hit kubelet 10% ephemeral-storage eviction and k3s evicted
+  `logging`/`monitoring`/`telemetry`/`gitlab` pods; `docker builder prune -f`
+  freed 4.5 GB, DiskPressure cleared immediately and pods rescheduled Ready
+  with PVC data intact. Monitor `/dev/md0` before Docker builds.
+- Lab redeployed via clab-api (70 nodes/111 links) and XRd provisioning rerun
+  (syslog CA with `WORKERS=2` to avoid XRd SSH rate limits, SNMPv3).
 
 ### 2026-12-22 — Encryption-first policy; Graylog syslog over TLS
 - Added §4.1 security intent: intent before configuration, strongest available

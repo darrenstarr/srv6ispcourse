@@ -1,0 +1,19 @@
+# Values for the `mdt-gateway` release in namespace `telemetry`.
+
+replicaCount: 1
+
+image:
+  repository: meridianciscomdt
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+tlsSecret: mdt-gateway-tls
+configFile: files/config.yaml
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi

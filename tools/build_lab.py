@@ -28,6 +28,11 @@ XR_IMAGE = "srv6ispcourse/xrd-cp:27.1.1.20I"
 IOL_IMAGE = "vrnetlab/cisco_iol:17.15.01"
 IOL_L2_IMAGE = "labdeploy/cisco-iol-l2:17.15.01"
 PC_IMAGE = "srv6ispcourse/jump-pc:debian12"
+XE_IMAGE = "srv6ispcourse/c8000v:17.10.01a"
+XE_NODE = "OSL-CORE1-XE1"
+XE_MGMT_IPV4 = "172.20.32.60"
+XE_LAN_IPV4 = "192.0.2.1"
+XE_LAN_MASK = "255.255.255.252"
 LAB = TOPO["lab"]
 BGP_AS = LAB["bgp_as"]
 RR_NAMES = set(LAB["route_reflectors"])
@@ -376,7 +381,7 @@ def switch_config() -> str:
         " no shutdown",
         "!",
         "interface Ethernet0/2",
-        " description spare",
+        " description OSL-CORE1-XE1 Gi2 (lab data link)",
         " switchport mode access",
         " switchport access vlan 1",
         " no shutdown",
@@ -387,6 +392,73 @@ def switch_config() -> str:
         " switchport access vlan 1",
         " no shutdown",
         "!",
+        "end",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def xe_config() -> str:
+    """OSL-CORE1-XE1 (c8000v IOS-XE 17.10.01a) startup config.
+
+    vrnetlab prepends its bootstrap config (hostname, user cave, Gi1 in VRF
+    clab-mgmt with the containerlab management IP, default route).  This
+    appended config adds SSH key auth, RFC 5425 TLS syslog (lab Graylog),
+    the data link to OSL-CORE1-SW, and the strict inbound mgmt ACL.
+
+    gNMI PKI (GNMI_TRUST), the secure gNMI server settings and the client
+    cert import are applied by scripts/provision_mdt_gnmi.py because the
+    certificate/key material must never be stored in Git.
+    """
+    lines: list[str] = [
+        "!",
+        "platform console serial",
+        "license boot level network-premier addon dna-premier",
+        "hostname OSL-CORE1-XE1",
+        "!",
+        # vrnetlab's bootstrap already creates 'username cave password ...';
+        # adding a second username line is rejected by CVAC.
+        "ip ssh pubkey-chain",
+        " username cave",
+        f"  key-hash ssh-rsa {rsa_key_hash()}",
+        " exit",
+        "ip ssh version 2",
+        "crypto key generate rsa modulus 2048",
+        "ip scp server enable",
+        "!",
+        *iol_tls_logging_lines(),
+        "!",
+        "no restconf",
+        "no netconf-yang",
+        "no ip http server",
+        "no ip http secure-server",
+        "!",
+        "line vty 0 4",
+        " login local",
+        " transport input ssh",
+        "!",
+        "ip access-list extended DATA-IN",
+        " deny   ip any any log",
+        "!",
+        "interface GigabitEthernet 2",
+        " description OSL-CORE1-SW Ethernet0/2 (lab data link)",
+        f" ip address {XE_LAN_IPV4} {XE_LAN_MASK}",
+        " ip access-group DATA-IN in",
+        " no shutdown",
+        "!",
+        "ip access-list extended MGMT-IN",
+        f" 10 permit tcp host {LAB['mgmt_gateway']} host {XE_MGMT_IPV4} eq 57400",
+        f" 20 permit tcp host {LAB['mgmt_gateway']} eq 6514 host {XE_MGMT_IPV4}",
+        f" 30 permit tcp host {LAB['mgmt_gateway']} host {XE_MGMT_IPV4} eq 22",
+        f" 40 permit tcp host {LAB['pc_mgmt_ipv4']} host {XE_MGMT_IPV4} eq 22",
+        f" 50 permit icmp host {LAB['mgmt_gateway']} host {XE_MGMT_IPV4}",
+        f" 60 permit icmp host {LAB['pc_mgmt_ipv4']} host {XE_MGMT_IPV4}",
+        " 100 deny ip any any log",
+        "!",
+        "interface GigabitEthernet 1",
+        " ip access-group MGMT-IN in",
+        "!",
+        "do write memory",
         "end",
         "",
     ]
@@ -410,6 +482,7 @@ def jump_pc_ssh_config() -> str:
     for c in TOPO["ces"]:
         nodes.append((c["name"], c["mgmt_ipv4"], "CE router"))
     nodes.append((LAB["switch_node"], LAB["switch_mgmt_ipv4"], "site switch"))
+    nodes.append((XE_NODE, XE_MGMT_IPV4, "IOS-XE gNMI target (c8000v)"))
     for name, ip, desc in nodes:
         alias = name.lower()
         lines += [
@@ -481,6 +554,17 @@ def positions() -> dict[str, tuple[int, int]]:
             "lon": osl["longitude"],
             "members": [(LAB["switch_node"], -54), (LAB["pc_node"], 54)],
             "shift": (110, 110),
+        }
+    )
+
+    # OSL-CORE1-XE1 (IOS-XE gNMI target), just below the switch/PC pair.
+    blocks.append(
+        {
+            "id": "OSL-CORE1-MDT",
+            "lat": osl["latitude"],
+            "lon": osl["longitude"],
+            "members": [(XE_NODE, 0)],
+            "shift": (110, 250),
         }
     )
 
@@ -623,6 +707,26 @@ def emit_clab_yaml(pos: dict[str, tuple[int, int]]) -> str:
         f'        graph-posX: "{pos[sw][0]}"',
         f'        graph-posY: "{pos[sw][1]}"',
     ]
+    node_header(XE_NODE, "OSL-CORE1-XE1 IOS-XE gNMI target (c8000v 17.10.01a)")
+    lines += [
+        f"      mgmt-ipv4: {XE_MGMT_IPV4}",
+        "      kind: cisco_c8000v",
+        "      type: autonomous",
+        f"      image: {XE_IMAGE}",
+        "      startup-config: configs/xe/OSL-CORE1-XE1.cfg",
+        "      binds:",
+        "        - /srv/lab/images/c8000v-17.10.01a/virtioa.qcow2:/c8000v-17.10.01a.qcow2:ro",
+        "      env:",
+        '        CLAB_MGMT_PASSTHROUGH: "true"',
+        '        USERNAME: "cave"',
+        f'        PASSWORD: "{PASSWD}"',
+        "      labels:",
+        "        topoViewer-role: router",
+        "        site: OSL-CORE1",
+        "        role: mdt",
+        f'        graph-posX: "{pos[XE_NODE][0]}"',
+        f'        graph-posY: "{pos[XE_NODE][1]}"',
+    ]
 
     # XRd nodes
     for r in TOPO["routers"]:
@@ -682,7 +786,7 @@ def emit_clab_yaml(pos: dict[str, tuple[int, int]]) -> str:
         "backbone": "Backbone inter-site fiber links (38)",
         "intra-site": "Same-site router-pair links (18)",
         "ce-access": "CE access links (53)",
-        "management-access": "OSL-CORE1 access switch to jump PC",
+        "management-access": "OSL-CORE1 access switch to jump PC and IOS-XE gNMI target",
     }
     for t in ("backbone", "intra-site", "ce-access", "management-access"):
         lines.append(f"    # ---- {comments[t]} ----")
@@ -697,6 +801,7 @@ def emit_clab_yaml(pos: dict[str, tuple[int, int]]) -> str:
                 a = f"{l['router_a']}:{l['endpoint_a']}"
                 b = f"{l['router_b']}:{l['endpoint_b']}"
             lines.append(f'    - endpoints: ["{a}", "{b}"]')
+    lines.append('    - endpoints: ["OSL-CORE1-SW:Ethernet0/2", "OSL-CORE1-XE1:Gi2"]')
     lines.append("")
     return "\n".join(lines)
 
@@ -725,6 +830,10 @@ def main() -> None:
         (LAB_DIR / "configs" / "ce" / f"{c['name']}.partial").write_text(
             ce_config(c), encoding="utf-8"
         )
+    mkdir(LAB_DIR / "configs" / "xe")
+    (LAB_DIR / "configs" / "xe" / f"{XE_NODE}.cfg").write_text(
+        xe_config(), encoding="utf-8", newline="\n"
+    )
     (LAB_DIR / "configs" / "switch" / "OSL-CORE1-SW.partial").write_text(
         switch_config(), encoding="utf-8"
     )
@@ -869,6 +978,11 @@ def main() -> None:
     node_ann.append({
         "id": LAB["pc_node"],
         "position": {"x": pos[LAB["pc_node"]][0], "y": pos[LAB["pc_node"]][1]},
+    })
+    node_ann.append({
+        "id": XE_NODE,
+        "position": {"x": pos[XE_NODE][0], "y": pos[XE_NODE][1]},
+        "interfacePattern": "Gi{n:1-3}",
     })
     annotations = {
         "freeTextAnnotations": [],

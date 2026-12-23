@@ -28,8 +28,8 @@ topology:
       labels:
         topoViewer-role: linux
         site: OSL-CORE1
-        graph-posX: "1009"
-        graph-posY: "992"
+        graph-posX: "1018"
+        graph-posY: "1091"
     # ---- OSL-CORE1 site access switch ----
     OSL-CORE1-SW:
       mgmt-ipv4: 172.20.32.251
@@ -42,8 +42,27 @@ topology:
       labels:
         topoViewer-role: switch
         site: OSL-CORE1
-        graph-posX: "901"
-        graph-posY: "992"
+        graph-posX: "910"
+        graph-posY: "1091"
+    # ---- OSL-CORE1-XE1 IOS-XE gNMI target (c8000v 17.10.01a) ----
+    OSL-CORE1-XE1:
+      mgmt-ipv4: 172.20.32.60
+      kind: cisco_c8000v
+      type: autonomous
+      image: srv6ispcourse/c8000v:17.10.01a
+      startup-config: configs/xe/OSL-CORE1-XE1.cfg
+      binds:
+        - /srv/lab/images/c8000v-17.10.01a/virtioa.qcow2:/c8000v-17.10.01a.qcow2:ro
+      env:
+        CLAB_MGMT_PASSTHROUGH: "true"
+        USERNAME: "cave"
+        PASSWORD: "Minions12345"
+      labels:
+        topoViewer-role: router
+        site: OSL-CORE1
+        role: mdt
+        graph-posX: "922"
+        graph-posY: "1394"
     # ---- OSL-CORE1 P (router-id 10.0.255.1, mgmt 172.20.32.11) ----
     OSL-CORE1-P1:
       mgmt-ipv4: 172.20.32.11
@@ -59,7 +78,7 @@ topology:
         site: OSL-CORE1
         role: p
         router-id: 10.0.255.1
-        graph-posX: "687"
+        graph-posX: "729"
         graph-posY: "908"
     # ---- OSL-CORE1 P (router-id 10.0.255.2, mgmt 172.20.32.12) ----
     OSL-CORE1-P2:
@@ -76,7 +95,7 @@ topology:
         site: OSL-CORE1
         role: p
         router-id: 10.0.255.2
-        graph-posX: "795"
+        graph-posX: "837"
         graph-posY: "908"
     # ---- OSL-CORE2 P (router-id 10.0.255.3, mgmt 172.20.32.13) ----
     OSL-CORE2-P1:
@@ -263,8 +282,8 @@ topology:
         site: OSL-PE1
         role: pe
         router-id: 10.0.255.13
-        graph-posX: "723"
-        graph-posY: "1226"
+        graph-posX: "707"
+        graph-posY: "1332"
     # ---- OSL-PE1 PE (router-id 10.0.255.14, mgmt 172.20.32.32) ----
     OSL-PE1-2:
       mgmt-ipv4: 172.20.32.32
@@ -280,8 +299,8 @@ topology:
         site: OSL-PE1
         role: pe
         router-id: 10.0.255.14
-        graph-posX: "831"
-        graph-posY: "1226"
+        graph-posX: "815"
+        graph-posY: "1332"
     # ---- OSL-PE2 PE (router-id 10.0.255.15, mgmt 172.20.32.33) ----
     OSL-PE2-1:
       mgmt-ipv4: 172.20.32.33
@@ -297,8 +316,8 @@ topology:
         site: OSL-PE2
         role: pe
         router-id: 10.0.255.15
-        graph-posX: "754"
-        graph-posY: "1332"
+        graph-posX: "696"
+        graph-posY: "1120"
     # ---- OSL-PE2 PE (router-id 10.0.255.16, mgmt 172.20.32.34) ----
     OSL-PE2-2:
       mgmt-ipv4: 172.20.32.34
@@ -314,8 +333,8 @@ topology:
         site: OSL-PE2
         role: pe
         router-id: 10.0.255.16
-        graph-posX: "862"
-        graph-posY: "1332"
+        graph-posX: "804"
+        graph-posY: "1120"
     # ---- OSL-PE3 PE (router-id 10.0.255.17, mgmt 172.20.32.35) ----
     OSL-PE3-1:
       mgmt-ipv4: 172.20.32.35
@@ -332,7 +351,7 @@ topology:
         role: pe
         router-id: 10.0.255.17
         graph-posX: "771"
-        graph-posY: "1120"
+        graph-posY: "1226"
     # ---- OSL-PE3 PE (router-id 10.0.255.18, mgmt 172.20.32.36) ----
     OSL-PE3-2:
       mgmt-ipv4: 172.20.32.36
@@ -349,7 +368,7 @@ topology:
         role: pe
         router-id: 10.0.255.18
         graph-posX: "879"
-        graph-posY: "1120"
+        graph-posY: "1226"
     # ---- HAM-PE1 PE (router-id 10.0.255.19, mgmt 172.20.32.37) ----
     HAM-PE1-1:
       mgmt-ipv4: 172.20.32.37
@@ -366,7 +385,7 @@ topology:
         role: pe
         router-id: 10.0.255.19
         graph-posX: "784"
-        graph-posY: "696"
+        graph-posY: "695"
     # ---- HAM-PE1 PE (router-id 10.0.255.20, mgmt 172.20.32.38) ----
     HAM-PE1-2:
       mgmt-ipv4: 172.20.32.38
@@ -383,7 +402,7 @@ topology:
         role: pe
         router-id: 10.0.255.20
         graph-posX: "892"
-        graph-posY: "696"
+        graph-posY: "695"
     # ---- RJU-PE1 PE (router-id 10.0.255.21, mgmt 172.20.32.39) ----
     RJU-PE1-1:
       mgmt-ipv4: 172.20.32.39
@@ -810,7 +829,7 @@ topology:
         topoViewer-role: router
         site: NMBU Ås
         tenant: CUST-NMBU
-        graph-posX: "720"
+        graph-posX: "707"
         graph-posY: "1438"
     # ---- NMBU Ås (CUST-NMBU, AS 65114, mgmt 172.20.32.114) ----
     CE-NMBU-2:
@@ -822,7 +841,7 @@ topology:
         topoViewer-role: router
         site: NMBU Ås
         tenant: CUST-NMBU
-        graph-posX: "828"
+        graph-posX: "815"
         graph-posY: "1438"
     # ---- NTNU Gjøvik (CUST-GJOVIK, AS 65115, mgmt 172.20.32.115) ----
     CE-GJOVIK-1:
@@ -834,7 +853,7 @@ topology:
         topoViewer-role: router
         site: NTNU Gjøvik
         tenant: CUST-GJOVIK
-        graph-posX: "687"
+        graph-posX: "696"
         graph-posY: "1014"
     # ---- NTNU Gjøvik (CUST-GJOVIK, AS 65116, mgmt 172.20.32.116) ----
     CE-GJOVIK-2:
@@ -846,7 +865,7 @@ topology:
         topoViewer-role: router
         site: NTNU Gjøvik
         tenant: CUST-GJOVIK
-        graph-posX: "795"
+        graph-posX: "804"
         graph-posY: "1014"
     # ---- UiT Breivika (CUST-UIT, AS 65117, mgmt 172.20.32.117) ----
     CE-UIT-1:
@@ -1142,5 +1161,6 @@ topology:
     - endpoints: ["TOS-PE1-1:Gi0-0-0-4", "CE-UIT-1:Ethernet0/1"]
     - endpoints: ["BOO-PE1-2:Gi0-0-0-3", "CE-UIT-2:Ethernet0/2"]
     - endpoints: ["TOS-PE1-2:Gi0-0-0-2", "CE-UIT-2:Ethernet0/1"]
-    # ---- OSL-CORE1 access switch to jump PC ----
+    # ---- OSL-CORE1 access switch to jump PC and IOS-XE gNMI target ----
     - endpoints: ["OSL-CORE1-SW:Ethernet0/1", "OSL-CORE1-PC:eth1"]
+    - endpoints: ["OSL-CORE1-SW:Ethernet0/2", "OSL-CORE1-XE1:Gi2"]

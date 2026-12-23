@@ -32,7 +32,7 @@ interface Ethernet0/1
  no shutdown
 !
 interface Ethernet0/2
- description spare
+ description OSL-CORE1-XE1 Gi2 (lab data link)
  switchport mode access
  switchport access vlan 1
  no shutdown

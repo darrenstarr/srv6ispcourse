@@ -240,7 +240,8 @@ Stack: `prom/prometheus:v3.17.0` and `prom/snmp_exporter:v0.31.0` in the
   only port 9116; `monitoring-tls` and `snmp-exporter-config` are Kubernetes
   secrets.
 - **Lab baseline after clean redeploy:** clean clab-api destroy/deploy of 69
-  nodes / 110 links (2026-12-23 02:54 UTC); `provision_syslog_ca.py` reported
+  nodes / 110 links (2026-12-23 02:54 UTC, later 70 nodes / 111 links after
+  `OSL-CORE1-XE1` was added); `provision_syslog_ca.py` reported
   `total=37 imported=37 failed=0` and `provision_snmpv3.py` reported
   `SUMMARY total=68 ok=68 failed=0`, proving SSH management reachability to
   all 68 devices; `verify_network.sh` exited 0 with all six CE-to-CE pings
@@ -275,3 +276,28 @@ in place with `helm upgrade --install --take-ownership`. Evidence:
   (`127.0.0.1:9000/9090/8443`), and 69 lab containers; `verify-gitlab.sh` and
   `verify-otel.sh` pass with new Helm release checks; Prometheus still reports
   68/68 SNMP targets up and Graylog/GitLab health endpoints remain healthy.
+
+## 11. IOS-XE c8000v node and `meridianciscomdt` gNMI gateway (2026-12-23)
+
+`OSL-CORE1-XE1` (c8000v IOS-XE 17.10.01a, `172.20.32.60`, Gi2 to
+`OSL-CORE1-SW:Ethernet0/2`) was added (`70 nodes / 111 links`). The base qcow2
+was factory-reset to clear the pnetlab `objstore:/iosxe_config` (CVAC was
+ignoring containerlab `startup-config`); the thin vrnetlab image bind-mounts
+it read-only. CVAC config application, management SSH, `MGMT-IN`/`DATA-IN`
+ACLs, RFC 5425 TLS syslog (Graylog CA), `GNMI_TRUST` PKCS#12 import from the
+lab CA, and active `network-premier` / `dna-premier` license were verified.
+Ports 443/830/9339/57400 are closed; only 22 is open from bob.
+
+The `meridianciscomdt` gateway (Go, `openconfig/gnmic` pkg/api, OTLP/gRPC
+mTLS) and its `mdtgateway` Helm chart + `telemetry/mdt-gateway-tls` Secret
+were built. End-to-end verification used a local mTLS gNMI test server
+(server cert CN `OSL-CORE1-XE1`, client cert required) because no available
+IOS-XE image supports gNMI: c8000v 17.10.01a and CSR1000v 17.03.02/17.3.5
+both reject `gnxi` (no `gnmib` process), IOL-L2/L3 have no gNMI and the
+pnetlab cat9000v image directory is empty. Gateway stats reached 495+ points,
+164+ OTLP batches, 0 errors/dropped; the real OTel collector debug exporter
+recorded 3 metrics / 3 datapoints every 2 s; TLS 1.3 and TLS 1.2
+ECDHE-AES-GCM verified, no-client-cert rejected, TLS 1.1 unavailable.
+Evidence: `docs/evidence/mdt-gateway-verification.out`; runbook
+`docs/mdt-gateway.md`. A gNMI-capable IOS-XE image (c8000v 17.14+ or
+Catalyst 9000v/C9300) is the remaining blocker for live IOS-XE MDT.
