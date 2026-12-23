@@ -1,0 +1,57 @@
+Date: 2026-12-23 04:42:47 UTC
+=== namespace, pod, storage, service
+NAME                     READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                         SELECTOR
+deployment.apps/gitlab   1/1     1            1           39m   gitlab       gitlab/gitlab-ce:19.5.3-ce.0   app=gitlab
+
+NAME                         READY   STATUS    RESTARTS   AGE     IP           NODE   NOMINATED NODE   READINESS GATES
+pod/gitlab-667f5c7bb-z8gjr   1/1     Running   0          2m42s   10.42.0.48   bob    <none>           <none>
+
+NAME                                  STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE   VOLUMEMODE
+persistentvolumeclaim/gitlab-config   Bound    pvc-c814a8a0-35b7-499e-8377-3c1173675f48   1Gi        RWO            local-path     <unset>                 39m   Filesystem
+persistentvolumeclaim/gitlab-data     Bound    pvc-8357a74b-98fd-4c45-81b6-fdfda82d7b4b   30Gi       RWO            local-path     <unset>                 39m   Filesystem
+persistentvolumeclaim/gitlab-logs     Bound    pvc-4ab2953c-f07f-401b-b0d5-6a3259f92dca   2Gi        RWO            local-path     <unset>                 39m   Filesystem
+
+NAME             TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE   SELECTOR
+service/gitlab   ClusterIP   10.43.147.165   <none>        8443/TCP   39m   app=gitlab
+PASS: image matches production GitLab CE 19.5.3
+PASS: GitLab pod Ready (1/1)
+PASS: PVC gitlab-config Bound
+PASS: PVC gitlab-data Bound
+PASS: PVC gitlab-logs Bound
+PASS: Service gitlab is ClusterIP only
+PASS: no hostNetwork
+PASS: no hostPort
+PASS: Secret gitlab-tls present
+PASS: Secret gitlab-initial-root present
+PASS: host root password file mode 600
+=== GitLab version and edition inside the pod
+version=19.5.3 edition=gitlab-ce
+PASS: GitLab Rails VERSION 19.5.3
+PASS: GitLab CE edition
+PASS: /etc/gitlab/gitlab-secrets.json persisted on PVC
+PASS: external_url is https://127.0.0.1:8443
+=== loopback tunnel
+PASS: gitlab-tunnel.service active
+port 8443 listeners: 127.0.0.1:8443 
+PASS: tunnel bound to 127.0.0.1:8443
+PASS: no non-loopback 8443 listener
+=== HTTPS health and pages through the tunnel (lab CA verified)
+PASS: /-/health -> HTTP 200
+PASS: /-/readiness -> HTTP 200
+PASS: /-/liveness -> HTTP 200
+PASS: /users/sign_in -> HTTP 200
+PASS: /api/v4/version requires authentication (HTTP 401)
+PASS: plain HTTP on 8443 rejected (HTTP 400)
+=== TLS certificate and protocols on 127.0.0.1:8443
+PASS: server certificate verifies against lab CA
+PASS: certificate CN is gitlab.gitlab.svc.cluster.local
+PASS: TLS 1.3 accepted
+PASS: TLS 1.2 ECDHE-RSA-AES256-GCM-SHA384 accepted
+PASS: TLS 1.2 CBC-SHA1 rejected
+PASS: TLS 1.1 rejected
+=== other namespaces and lab unaffected
+PASS: namespace logging pods running
+PASS: namespace monitoring pods running
+PASS: namespace telemetry pods running
+PASS: 69 lab containers still running
+RESULT: PASS
