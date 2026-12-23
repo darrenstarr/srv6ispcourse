@@ -886,6 +886,51 @@ def main() -> None:
         json.dumps(annotations, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
 
+    # SNMP monitoring device inventory (no credentials; credentials live host-only)
+    snmp_devices = []
+    for r in TOPO["routers"]:
+        snmp_devices.append(
+            {
+                "name": r["name"],
+                "ip": r["mgmt_ipv4"],
+                "platform": "xr",
+                "role": r["role"],
+                "site": r["site"],
+                "security_level": "authPriv",
+                "auth_alg": "sha-512",
+                "priv_alg": "aes-256",
+            }
+        )
+    for c in TOPO["ces"]:
+        snmp_devices.append(
+            {
+                "name": c["name"],
+                "ip": c["mgmt_ipv4"],
+                "platform": "iol-ce",
+                "role": "CE",
+                "site": c["site"],
+                "tenant": c["tenant"],
+                "security_level": "authPriv",
+                "auth_alg": "sha-512",
+                "priv_alg": "aes-256",
+            }
+        )
+    snmp_devices.append(
+        {
+            "name": "OSL-CORE1-SW",
+            "ip": "172.20.32.251",
+            "platform": "iol-switch",
+            "role": "switch",
+            "site": "OSL-CORE1",
+            "security_level": "authNoPriv",
+            "auth_alg": "sha",
+            "priv_alg": None,
+        }
+    )
+    (LAB_DIR / "scripts" / "snmp_devices.json").write_text(
+        json.dumps(snmp_devices, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
+
     # Verification scripts
     backbone = TOPO["routers"]
     verify_mgmt = textwrap.dedent(

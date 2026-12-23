@@ -1,0 +1,12 @@
+[Unit]
+Description=Prometheus UI/API tunnel on bob loopback (127.0.0.1:9090)
+After=network-online.target k3s.service
+Wants=k3s.service
+
+[Service]
+ExecStart=/usr/local/bin/kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml -n monitoring port-forward --address 127.0.0.1 svc/prometheus 9090:9090
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

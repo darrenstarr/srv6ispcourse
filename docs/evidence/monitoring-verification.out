@@ -1,0 +1,177 @@
+Date: Wed Dec 23 03:11:12 AM UTC 2026
+=== Monitoring namespace (pods, services, PVCs, configmaps, secrets)
+NAME                             READY   STATUS    RESTARTS   AGE   IP           NODE   NOMINATED NODE   READINESS GATES
+prometheus-567b9c8668-95w4r      1/1     Running   0          44m   10.42.0.37   bob    <none>           <none>
+snmp-exporter-5b58b847c5-rngrr   1/1     Running   0          44m   10.42.0.36   bob    <none>           <none>
+NAME                    TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+service/prometheus      ClusterIP   10.43.248.129   <none>        9090/TCP   48m
+service/snmp-exporter   ClusterIP   10.43.183.67    <none>        9116/TCP   48m
+
+NAME                                    STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/prometheus-data   Bound    pvc-03680c0e-6beb-41bb-83ed-ccb7796d95ec   10Gi       RWO            local-path     <unset>                 48m
+
+NAME                                 DATA   AGE
+configmap/kube-root-ca.crt           1      51m
+configmap/prometheus-config          1      48m
+configmap/prometheus-web-config      1      48m
+configmap/snmp-exporter-web-config   1      48m
+NAME                   TYPE     DATA   AGE
+monitoring-tls         Opaque   5      51m
+snmp-exporter-config   Opaque   1      48m
+=== Prometheus target health
+SNMP targets: series=68 up=68 down=0 down_list=[]
+platforms: {'xr': 36, 'iol-ce': 31, 'iol-switch': 1}
+prometheus self: [({'__name__': 'up', 'instance': 'localhost:9090', 'job': 'prometheus'}, '1')]
+sysName sample: CE-NTNU-1 CE-NTNU-1.lab labels: {'platform': 'iol-ce', 'site': 'NTNU Gløshaugen', 'role': 'CE', 'tenant': 'CUST-NTNU'}
+sysUpTime sample: OSL-CORE1-P1 27539
+ifOperStatus series count: ['503']
+OSL-CORE1-P1 ifOperStatus entries: 9 [('Loopback0', '1'), ('MgmtEth0/RP0/CPU0/0', '1'), ('Null0', '1'), ('GigabitEthernet0/0/0/4', '1'), ('GigabitEthernet0/0/0/5', '1')]
+OSL-CORE1-SW ifOperStatus entries: 13
+CE-NTNU-1 ifOperStatus entries: 7
+=== TLS: Prometheus UI/API (service port-forward 19090; systemd tunnel checked separately)
+prometheus-tunnel.service: active
+HTTPS /-/ready via 127.0.0.1:9090 tunnel: Prometheus Server is Ready.
+
+--- TLS1.3
+New, TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256
+Protocol: TLSv1.3
+Verify return code: 0 (ok)
+    Protocol  : TLSv1.3
+    Verify return code: 0 (ok)
+--- TLS1.2 ECDHE-RSA-AES256-GCM-SHA384
+New, TLSv1.2, Cipher is ECDHE-RSA-AES256-GCM-SHA384
+Protocol: TLSv1.2
+    Protocol  : TLSv1.2
+    Verify return code: 0 (ok)
+--- TLS1.2 CBC-SHA1 weak rejected
+40F7653050780000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure:../ssl/record/rec_layer_s3.c:918:SSL alert number 40
+New, (NONE), Cipher is (NONE)
+plain HTTP rejected (HTTP 400 expected): 400
+=== TLS/mTLS: snmp_exporter (service port-forward 19116)
+--- TLS1.2 without client cert MUST FAIL
+40D76517DD740000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure:../ssl/record/rec_layer_s3.c:918:SSL alert number 40
+Server certificate
+Acceptable client certificate CA names
+--- TLS1.3 with Prometheus client cert
+New, TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256
+Protocol: TLSv1.3
+Verify return code: 0 (ok)
+--- TLS1.2 GCM with Prometheus client cert
+New, TLSv1.2, Cipher is ECDHE-RSA-AES256-GCM-SHA384
+Protocol: TLSv1.2
+    Protocol  : TLSv1.2
+--- TLS1.2 CBC-SHA1 with client cert rejected
+40F7A4EF857A0000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure:../ssl/record/rec_layer_s3.c:918:SSL alert number 40
+New, (NONE), Cipher is (NONE)
+HTTPS with client cert HTTP code: 200
+HTTPS without client cert HTTP code (must fail): 000
+=== Device SNMPv3 evidence: XRd OSL-CORE1-P1 (authPriv SHA-512 AES-256)
+--- show snmp user
+
+
+Wed Dec 23 03:11:35.052 UTC
+  User Name: snmpmon
+  EngineId: localSnmpID
+  storage-type: nonvolatile        active
+
+--- show snmp group
+
+
+Wed Dec 23 03:11:39.712 UTC
+groupname: LAB-MON                       security model:usm
+readview : LAB-READ                      writeview: 
+notifyview: 
+row status: active
+
+--- show running-config snmp-server (type6 ciphertext redacted)
+snmp-server view LAB-READ 1.3.6.1.2.1.1 included
+snmp-server view LAB-READ 1.3.6.1.2.1.2 included
+snmp-server view LAB-READ 1.3.6.1.2.1.31 included
+snmp-server user snmpmon LAB-MON secure-v3 auth sha-512 encrypted encryption-aes <type6-redacted> priv aes 256 encrypted encryption-aes <type6-redacted>
+snmp-server group LAB-MON secure-v3 read LAB-READ IPv4 SNMP-ALLOW
+--- ACL
+ipv4 access-list SNMP-ALLOW
+ 10 permit udp host 172.20.32.1 any eq snmp
+ 20 permit udp host 10.2.0.3 any eq snmp
+ 30 permit udp 10.42.0.0 0.0.255.255 any eq snmp
+ 40 permit udp 10.43.0.0 0.0.255.255 any eq snmp
+ 50 deny ipv4 any any
+--- communities (expect empty)
+=== Device SNMPv3 evidence: IOL CE-NTNU-1 (authPriv SHA-512 AES-256)
+--- show snmp user
+
+
+
+
+User name: snmpmon
+Engine ID: <type6-redacted>
+storage-type: nonvolatile	 active
+Authentication Protocol: SHA512
+Privacy Protocol: AES256
+Group-name: LAB-MON
+Connection to 172.20.32.101 closed by remote host.
+--- show snmp group
+
+
+
+groupname: LAB-MON                          security model:v3 priv 
+contextname: <no context specified>         storage-type: nonvolatile
+readview : LAB-READ                         writeview: <no writeview specified>        
+notifyview: <no notifyview specified>       
+row status: active	access-list: SNMP-ALLOW
+Connection to 172.20.32.101 closed by remote host.
+--- ACL
+
+
+
+Standard IP access list SNMP-ALLOW
+    20 permit 10.2.0.3
+    10 permit 172.20.32.1 (39 matches)
+    30 permit 10.42.0.0, wildcard bits 0.0.255.255
+    40 permit 10.43.0.0, wildcard bits 0.0.255.255
+    50 deny   anyConnection to 172.20.32.101 closed by remote host.
+=== Device SNMPv3 evidence: OSL-CORE1-SW IOL-L2 (authNoPriv SHA, platform gap no privacy/SHA-2)
+--- show snmp user
+
+
+
+
+User name: snmpmon
+Engine ID: <type6-redacted>
+storage-type: nonvolatile	 active
+Authentication Protocol: SHA
+Group-name: LAB-MON
+Connection to 172.20.32.251 closed by remote host.
+--- show snmp group
+notifyview: <no notifyview specified>       
+row status: active
+
+groupname: ILMI                             security model:v2c 
+contextname: <no context specified>         storage-type: permanent
+readview : *ilmi                            writeview: *ilmi                           
+notifyview: <no notifyview specified>       
+row status: active
+
+groupname: LAB-MON                          security model:v3 auth 
+contextname: <no context specified>         storage-type: nonvolatile
+readview : LAB-READ                         writeview: <no writeview specified>        
+notifyview: <no notifyview specified>       
+row status: active	access-list: SNMP-ALLOW
+Connection to 172.20.32.251 closed by remote host.
+--- ACL
+
+
+
+Standard IP access list SNMP-ALLOW
+    20 permit 10.2.0.3
+    10 permit 172.20.32.1 (63 matches)
+    30 permit 10.42.0.0, wildcard bits 0.0.255.255
+    40 permit 10.43.0.0, wildcard bits 0.0.255.255
+    50 deny   anyConnection to 172.20.32.251 closed by remote host.
+=== Recent application logs (errors)
+--- snmp_exporter scrape errors in last 3m
+--- prometheus warnings/errors in last 3m
+time=2026-12-23T03:11:21.573Z level=ERROR source=server.go:3813 msg="http: TLS handshake error from 127.0.0.1:34522: tls: no cipher suite supported by both client and server; client offered: [c013]" component=web
+time=2026-12-23T03:11:23.118Z level=ERROR source=server.go:3813 msg="http: TLS handshake error from 127.0.0.1:34536: client sent an HTTP request to an HTTPS server" component=web
+=== Host listeners check (no snmp_exporter/prometheus public bind)
+tcp   LISTEN 0      4096                        127.0.0.1:9090       0.0.0.0:*          

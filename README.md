@@ -53,6 +53,7 @@ docs/
   deployment.md                How to build, deploy via clab-api, clean up, troubleshoot
   course-outline.md            Suggested course modules / exercises from this baseline
   graylog.md                   Graylog/TLS log stack: architecture, PKI, access, bootstrap, verification
+  monitoring.md                Prometheus + SNMP exporter: architecture, SNMPv3 security model, deployment, verification
   verification.md              Evidence from the deployed lab
 keys/                          Public keys only (RSA + ed25519); NEVER put private keys here
 labs/srv6ispcourse/
@@ -67,6 +68,8 @@ labs/srv6ispcourse/
   scripts/verify_management.sh SSH password + key verification from the jump PC
   scripts/verify_network.sh    IS-IS / BGP / CE ping verification helper
   scripts/provision_syslog_ca.py  Import/confirm the Graylog lab CA on XRd routers and the IOL-L2 switch
+  scripts/provision_snmpv3.py  Host-only SNMPv3 authPriv credential init and device provisioning (68 devices)
+  scripts/snmp_devices.json    Generated SNMP target inventory (names, management IPs, platform, algorithms)
 scripts/
   deploy_lab.sh                Helper to build images and deploy via clab-api (run on lab host)
 infra/k8s/graylog/

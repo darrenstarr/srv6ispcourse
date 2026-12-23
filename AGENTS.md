@@ -444,3 +444,52 @@ its own issue/project tooling (currently none).
   plaintext listener was added and services remain ClusterIP-only.
 - Updated `docs/graylog.md`, `infra/k8s/graylog/README.md`,
   `docs/verification.md`, `docs/deployment.md` and README; issue #6 closed.
+
+
+### 2026-12-23 — Prometheus + SNMP exporter monitoring; parent build-status docs
+- Added `infra/k8s/monitoring/` for the `monitoring` namespace on bob k3s:
+  Prometheus `v3.17.0` + `snmp_exporter` `v0.31.0`, 10 GiB local-path PVC
+  (15-day retention), `monitoring-tls` PKI generated from the lab CA
+  (`gen-monitoring-pki.sh`), `render_monitoring_config.py` (host-only SNMP
+  credentials -> Secret `snmp-exporter-config`; device inventory ->
+  ConfigMap `prometheus-config`), `snmp-exporter/modules.yml` (`lab_mib`:
+  system + IF-MIB from upstream v0.31.0), and loopback-only
+  `prometheus-tunnel.service` on `127.0.0.1:9090`.
+- Security: Prometheus UI/API HTTPS-only (TLS 1.2 min/1.3 preferred, ECDHE +
+  AEAD; plain HTTP rejected); Prometheus -> snmp_exporter mutual TLS
+  (`RequireAndVerifyClientCert`; probes use TCP because HTTP requires client
+  cert); services ClusterIP-only; no public listeners. No credentials/private
+  keys in Git or ConfigMaps.
+- Added `labs/srv6ispcourse/scripts/provision_snmpv3.py` and generated
+  `snmp_devices.json` (68 SNMP-capable devices: 36 XRd, 31 IOL CE,
+  `OSL-CORE1-SW`). `--init` creates host-only
+  `/home/cave/.clab/srv6ispcourse-secrets/snmpv3.json` (mode 600) with unique
+  random per-device auth/priv passwords and an XRd type-6 master key.
+  XRd (secure-v3, type6 AES master key, two commits) and IOL CE use SNMPv3
+  authPriv HMAC-SHA-512 + AES-256; `OSL-CORE1-SW` IOL-L2 platform gap: SHA-2
+  auth passwords rejected and no privacy/priv group, so highest supported is
+  authNoPriv HMAC-SHA with read-only view/ACL. No SNMPv1/v2c communities;
+  ACL `SNMP-ALLOW` permits only `172.20.32.1` (device-observed pod egress),
+  `10.2.0.3`, `10.42.0.0/16` and `10.43.0.0/16`; view `LAB-READ` limits
+  system/interfaces/ifX.
+- Clean clab-api redeploy (02:54 UTC, 69 nodes/110 links) followed by
+  `provision_syslog_ca.py` (37/37 imported) and `provision_snmpv3.py`
+  (`SUMMARY total=68 ok=68 failed=0`). Verified: Prometheus SNMP job 68/68
+  up (36 XR + 31 CE + 1 switch), 503 `ifOperStatus` series; TLS 1.3/1.2 verify
+  OK and CBC-SHA1 rejected on Prometheus UI and snmp_exporter; snmp_exporter
+  rejects clients without cert (HTTP 000 / alert 40) and accepts the
+  Prometheus mTLS client cert (HTTP 200); device config evidence shows
+  SHA512/AES256 on IOL CE, secure-v3 SHA-512/AES-256 type6 on XRd, SHA
+  authNoPriv on the IOL-L2 switch; no scrape errors. Evidence:
+  `docs/evidence/monitoring-verification.out`; design/runbook
+  `docs/monitoring.md`.
+- Incident during bring-up: interrupting an XRd `key config-key
+  password-encryption` operation crash-looped `type6_server` on RJU-PE1-1;
+  restarting an individual XRd container tears down containerlab veth links,
+  so the lab was recovered with a clean clab-api destroy/deploy (and both
+  provisioning scripts rerun). Documented in `docs/monitoring.md`.
+- Parent project documentation: added `srv6ispcourse` lab (Graylog +
+  Prometheus/SNMP exporter, security/access) section to
+  `C:/Development/MeridianSystem/docs/16-build-status.md` via issue #266 and
+  PR #267 (squash merged as `4c92a13` on `main`); no production/legacy
+  platform touched.

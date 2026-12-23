@@ -189,3 +189,60 @@ Evidence: `docs/evidence/graylog-internal-tls.out`.
   in-cluster `GRAYLOG_HTTP_PUBLISH_URI` set to the FQDN for verified node API
   proxying); no Graylog errors in the recent logs. Services remain ClusterIP-only
   except the existing `graylog-syslog` externalIP `172.20.32.1:6514/tcp`.
+
+## 9. Prometheus and SNMP exporter monitoring (2026-12-23)
+
+Stack: `prom/prometheus:v3.17.0` and `prom/snmp_exporter:v0.31.0` in the
+`monitoring` namespace on bob k3s, 10 GiB local-path PVC for Prometheus,
+`prometheus-tunnel.service` on bob loopback `127.0.0.1:9090`. Full evidence:
+`docs/evidence/monitoring-verification.out`.
+
+- **Coverage:** 68/68 SNMP targets up (`up{job="snmp"}`: 68 series, 0 down) —
+  36 XRd (`platform="xr"`), 31 IOL CE (`platform="iol-ce"`) and
+  `OSL-CORE1-SW` (`platform="iol-switch"`). `ifOperStatus` has 503 series;
+  example sampled metrics: `sysName{device="CE-NTNU-1"}="CE-NTNU-1.lab"`,
+  `sysUpTime{device="OSL-CORE1-P1"}=27539`, 9 interfaces on
+  `OSL-CORE1-P1`, 13 on `OSL-CORE1-SW`, 7 on `CE-NTNU-1`. Prometheus
+  self-scrape is up.
+- **SNMPv3 security evidence:**
+  - XRd (e.g. `OSL-CORE1-P1`): `show snmp user` has `User Name: snmpmon`;
+    `show snmp group` shows `LAB-MON` read-only view `LAB-READ` with
+    `IPv4 SNMP-ALLOW`; `show running-config snmp-server` shows
+    `snmp-server user snmpmon LAB-MON secure-v3 auth sha-512 encrypted
+    encryption-aes <type6> priv aes 256 encrypted encryption-aes <type6>` and
+    no community statements. XRd type6 master key/AES enabled.
+  - IOL CE (e.g. `CE-NTNU-1`): `show snmp user` shows
+    `Authentication Protocol: SHA512`, `Privacy Protocol: AES256`, group
+    `LAB-MON`; `show snmp group` shows `security model:v3 priv`, read view
+    `LAB-READ`, access-list `SNMP-ALLOW`.
+  - `OSL-CORE1-SW` (IOL-L2 platform gap): its image rejects SHA-2 auth
+    passwords (`%Error in Authentication password`) and has no `priv` group
+    support (`snmp-server group ... v3 priv` rejected); `show snmp user` shows
+    `Authentication Protocol: SHA` (authNoPriv), group security model
+    `v3 auth`, read view `LAB-READ`, access-list `SNMP-ALLOW`. No community
+    fallback is configured.
+  - ACL `SNMP-ALLOW` permits SNMP UDP/161 only from `172.20.32.1` (source seen
+    at the devices from the k3s pod egress), `10.2.0.3` and the k3s pod/service
+    networks `10.42.0.0/16`/`10.43.0.0/16`; everything else is denied.
+  - Per-device random auth/priv passwords and the XRd master key live only in
+    host-only `/home/cave/.clab/srv6ispcourse-secrets/snmpv3.json` (mode 600)
+    and Kubernetes Secret `monitoring/snmp-exporter-config`; no credentials in
+    Git or ConfigMaps.
+- **Prometheus transport:** UI/API HTTPS-only with lab CA certificate;
+  `prometheus-tunnel.service` active on `127.0.0.1:9090` (no non-loopback
+  bind). TLS 1.3 `TLS_AES_128_GCM_SHA256` and TLS 1.2
+  `ECDHE-RSA-AES256-GCM-SHA384` verify OK; CBC-SHA1 rejected; plain HTTP
+  rejected (HTTP 400).
+- **Prometheus → snmp_exporter mTLS:** without a client certificate a TLS 1.2
+  handshake fails with alert 40 / `certificate required` and HTTPS returns no
+  response; with the Prometheus client certificate TLS 1.3/1.2 verify OK and
+  HTTPS returns `200`; CBC-SHA1 rejected. `snmp-exporter` Service is ClusterIP
+  only port 9116; `monitoring-tls` and `snmp-exporter-config` are Kubernetes
+  secrets.
+- **Lab baseline after clean redeploy:** clean clab-api destroy/deploy of 69
+  nodes / 110 links (2026-12-23 02:54 UTC); `provision_syslog_ca.py` reported
+  `total=37 imported=37 failed=0` and `provision_snmpv3.py` reported
+  `SUMMARY total=68 ok=68 failed=0`, proving SSH management reachability to
+  all 68 devices; `verify_network.sh` exited 0 with all six CE-to-CE pings
+  100% (`docs/evidence/network-baseline.out`); the earlier management baseline
+  `RESULT pass=72 fail=0` remains in `docs/evidence/management-ssh.out`.

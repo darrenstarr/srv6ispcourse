@@ -145,6 +145,37 @@ sudo rm -rf /home/cave/.clab/srv6ispcourse/clab-srv6ispcourse
 
 Then redeploy as in step 5.
 
+## 6a. Deploy Prometheus and SNMP exporter monitoring
+
+Monitoring runs beside Graylog in the k3s cluster on bob (`monitoring`
+namespace). After a fresh lab deployment, wait for XRd boot and provision SNMPv3
+on all 68 network devices (host-only credentials; see `docs/monitoring.md`):
+
+```bash
+# sync labs/srv6ispcourse first (includes scripts/snmp_devices.json and
+# scripts/provision_snmpv3.py), then sync infra/k8s/monitoring to
+# /home/cave/.clab/monitoring on bob
+python3 /home/cave/.clab/srv6ispcourse/scripts/provision_snmpv3.py --init
+python3 /home/cave/.clab/srv6ispcourse/scripts/provision_snmpv3.py --workers 5
+
+kubectl apply -f /home/cave/.clab/monitoring/00-namespace.yaml
+bash /home/cave/.clab/monitoring/gen-monitoring-pki.sh
+python3 /home/cave/.clab/monitoring/render_monitoring_config.py
+kubectl apply -f /home/cave/.clab/monitoring/10-snmp-exporter.yaml \
+              -f /home/cave/.clab/monitoring/20-prometheus.yaml
+kubectl -n monitoring rollout status deploy/snmp-exporter --timeout=120s
+kubectl -n monitoring rollout status deploy/prometheus --timeout=120s
+
+sudo cp /home/cave/.clab/monitoring/prometheus-tunnel.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now prometheus-tunnel.service
+```
+
+The Prometheus UI is then available via `ssh -L 9090:127.0.0.1:9090
+cave@10.2.0.3` at `https://127.0.0.1:9090/` (lab CA certificate). Full security
+model, SNMPv3 algorithms, the IOL-L2 switch platform gap, credential rotation and
+verification commands are in `docs/monitoring.md` and `docs/verification.md`.
+
 ## 7. Verification
 
 From the jump PC (runs as `cave`, uses mounted private key):
@@ -176,7 +207,9 @@ CE SSH commands: keep stdin open for full output, e.g.
 
 Graylog syslog-over-TLS checks (all 36 XRd routers, `OSL-CORE1-SW`,
 `OSL-CORE1-PC`), TLS negotiation tests and stream/dashboard checks are in
-`docs/graylog.md` and `docs/verification.md`.
+`docs/graylog.md` and `docs/verification.md`. Prometheus/SNMP exporter checks
+(all 68 SNMP devices, mTLS and SNMPv3 evidence) are in `docs/monitoring.md` and
+`docs/verification.md`.
 
 ## 8. Troubleshooting notes
 

@@ -1,0 +1,119 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: snmp-exporter-web-config
+  namespace: monitoring
+  labels:
+    app: snmp-exporter
+data:
+  web-config.yml: |
+    tls_server_config:
+      cert_file: /etc/snmp_exporter/tls/snmp-exporter.crt
+      key_file: /etc/snmp_exporter/tls/snmp-exporter.key
+      min_version: TLS12
+      max_version: TLS13
+      cipher_suites:
+        - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+        - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+      client_auth_type: RequireAndVerifyClientCert
+      client_ca_file: /etc/snmp_exporter/tls/ca.crt
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: snmp-exporter
+  namespace: monitoring
+  labels:
+    app: snmp-exporter
+spec:
+  selector:
+    app: snmp-exporter
+  ports:
+    - name: https
+      port: 9116
+      targetPort: 9116
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: snmp-exporter
+  namespace: monitoring
+  labels:
+    app: snmp-exporter
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: snmp-exporter
+  template:
+    metadata:
+      labels:
+        app: snmp-exporter
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+      containers:
+        - name: snmp-exporter
+          image: prom/snmp-exporter:v0.31.0
+          args:
+            - --config.file=/etc/snmp_exporter/snmp.yml
+            - --web.listen-address=:9116
+            - --web.config.file=/etc/snmp_exporter/web-config.yml
+          ports:
+            - name: https
+              containerPort: 9116
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          # The web handler requires a verified client certificate (mTLS), so
+          # kubelet probes use TCP reachability rather than an HTTP request.
+          readinessProbe:
+            tcpSocket:
+              port: 9116
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 12
+          livenessProbe:
+            tcpSocket:
+              port: 9116
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: snmp-config
+              mountPath: /etc/snmp_exporter/snmp.yml
+              subPath: snmp.yml
+              readOnly: true
+            - name: web-config
+              mountPath: /etc/snmp_exporter/web-config.yml
+              subPath: web-config.yml
+              readOnly: true
+            - name: tls
+              mountPath: /etc/snmp_exporter/tls
+              readOnly: true
+      volumes:
+        - name: snmp-config
+          secret:
+            secretName: snmp-exporter-config
+            defaultMode: 0440
+        - name: web-config
+          configMap:
+            name: snmp-exporter-web-config
+        - name: tls
+          secret:
+            secretName: monitoring-tls
+            defaultMode: 0440
