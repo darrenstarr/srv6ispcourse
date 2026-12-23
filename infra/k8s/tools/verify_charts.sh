@@ -13,28 +13,28 @@ HELM_KUBECONFIG=${KUBECONFIG:-/etc/rancher/k3s/k3s.yaml}
 
 echo "Date: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
 echo "=== Helm releases"
-for pair in "graylog:logging" "monitoring:monitoring" "otel-collector:telemetry" "gitlab:gitlab"; do
+for pair in "graylog:logging" "monitoring:monitoring" "otel-collector:telemetry" "mdt-gateway:telemetry" "gitlab:gitlab"; do
   release=${pair%%:*}; ns=${pair##*:}
   echo "--- $ns/$release"
   sudo helm --kubeconfig "$HELM_KUBECONFIG" -n "$ns" list
   status=$(sudo helm --kubeconfig "$HELM_KUBECONFIG" -n "$ns" list -q --filter "^${release}$" | tr -d '\r')
   [ "$status" = "$release" ] && pass "Helm release $ns/$release present" || fail "Helm release $ns/$release missing"
 done
-# mdt-gateway is optional until an IOS-XE image with gNMI is available.
-if sudo helm --kubeconfig "$HELM_KUBECONFIG" -n telemetry list -q --filter "^mdt-gateway$" | grep -q mdt-gateway; then
-  echo "--- telemetry/mdt-gateway (optional) present"
-  pass "Helm release telemetry/mdt-gateway present"
-fi
 
 echo "=== Helm ownership of chart resources"
-for pair in "logging:graylog" "monitoring:monitoring" "telemetry:otel-collector" "gitlab:gitlab"; do
+for pair in "logging:graylog" "monitoring:monitoring" "telemetry:otel-collector" "telemetry:mdt-gateway" "gitlab:gitlab"; do
   ns=${pair%%:*}; release=${pair##*:}
-  RES=$(sudo kubectl -n "$ns" get deploy,statefulset,svc,cm,pvc -l app.kubernetes.io/managed-by=Helm -o name 2>/dev/null | wc -l)
-  [ "$RES" -ge 3 ] && pass "namespace $ns ($release) has $RES Helm-managed resources" || fail "namespace $ns ($release) has only $RES Helm-managed resources"
+  RES=$(sudo kubectl -n "$ns" get deploy,statefulset,svc,cm,pvc -l app.kubernetes.io/managed-by=Helm \
+    -o jsonpath='{range .items[*]}{.kind}/{.metadata.name} {.metadata.annotations.meta\.helm\.sh/release-name}{"\n"}{end}' \
+    | awk -v r="$release" '$2 == r' | wc -l)
+  [ "$RES" -ge 2 ] && pass "release $ns/$release owns $RES Helm-managed resources" || fail "release $ns/$release owns only $RES Helm-managed resources"
+done
+for pair in "logging:graylog" "monitoring:monitoring" "telemetry:otel-collector mdt-gateway" "gitlab:gitlab"; do
+  ns=${pair%%:*}; allowed=${pair##*:}
   BAD=$(sudo kubectl -n "$ns" get deploy,statefulset,svc,cm,pvc -l app.kubernetes.io/managed-by=Helm \
     -o jsonpath='{range .items[*]}{.kind}/{.metadata.name} {.metadata.annotations.meta\.helm\.sh/release-name}{"\n"}{end}' \
-    | awk -v r="$release" '$2 != r {print $1 ":" $2}')
-  [ -z "$BAD" ] && pass "all Helm-managed resources in $ns belong to release $release" || fail "foreign Helm ownership in $ns: $BAD"
+    | awk -v a="$allowed" 'BEGIN{n=split(a,x," "); for(i=1;i<=n;i++) ok[x[i]]=1} !($2 in ok) {print $1 ":" $2}')
+  [ -z "$BAD" ] && pass "all Helm-managed resources in $ns belong to expected releases ($allowed)" || fail "foreign Helm ownership in $ns: $BAD"
 done
 
 echo "=== chart PVCs retain data across helm uninstall"
@@ -83,7 +83,7 @@ if echo "$TUNNEL_LISTEN" | grep -Eq '(^| )(0\.0\.0\.0|\*|\[::\]):(9000|9090|8443
 
 echo "=== lab containers"
 COUNT=$(sudo docker ps --format '{{.Names}}' | grep -c '^clab-srv6ispcourse-' || true)
-[ "$COUNT" = "70" ] && pass "70 lab containers still running" || fail "lab container count $COUNT"
+[ "$COUNT" = "71" ] && pass "71 lab containers still running" || fail "lab container count $COUNT"
 EFAIL=$(sudo docker ps --filter label=containerlab=srv6ispcourse --format '{{.Status}}' | grep -vc '^Up ' || true)
 [ "$EFAIL" = "0" ] && pass "all lab containers Up" || fail "$EFAIL lab containers not Up"
 

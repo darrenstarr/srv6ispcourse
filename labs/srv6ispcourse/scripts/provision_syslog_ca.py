@@ -38,7 +38,7 @@ SSH_OPTS = [
     "-o", "ConnectTimeout=8",
     "-o", "LogLevel=ERROR",
 ]
-XRDS = [f"172.20.32.{i}" for i in list(range(11, 23)) + list(range(31, 55))]
+XRDS = [f"172.20.32.{i}" for i in list(range(11, 23)) + list(range(31, 55)) + [61]]
 # Only the IOL-L2 switch and the c8000v IOS-XE target support TLS syslog;
 # the IOL L3 CE image does not (issue #2).
 IOLS = ["172.20.32.251", "172.20.32.60"]

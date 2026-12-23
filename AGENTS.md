@@ -235,9 +235,20 @@ design, generator change or host/service change.
 - **Management**: mgmt network `clab-srv6ispcourse` `172.20.32.0/22`
   (IPv6 `3fff:172:20:32::/64`); static mgmt IPs: core XRd P1/P2 `.11`–`.22`,
   PE XRd `-1/-2` `.31`–`.54`, CE `.101`–`.131`, switch `.251`, jump PC `.250`,
-  `OSL-CORE1-XE1` c8000v `.60`. Jump PC (Debian) `eth1` is plugged into
+  `OSL-CORE1-XE1` c8000v `.60`, `OSL-CORE1-XR1` dedicated XRd `.61` (management
+  only, no data link). Jump PC (Debian) `eth1` is plugged into
   `OSL-CORE1-SW` `Ethernet0/1`; `OSL-CORE1-XE1` `Gi2` plugs into
-  `OSL-CORE1-SW` `Ethernet0/2`. Lab size: **70 nodes / 111 links**.
+  `OSL-CORE1-SW` `Ethernet0/2`. Lab size: **71 nodes / 111 links**.
+- **IOS-XR MDT/gNMI target (`OSL-CORE1-XR1`)**: dedicated XRd 27.1.1.20I,
+  gRPC named server `GNMI` on `172.20.32.61:57400` (services GNMI only, mTLS
+  cert-only via CN `gnmi-client` -> local XR user, TLS 1.2/1.3 with explicit
+  six ECDHE AEAD TLS1.2 suites, `metadata-authentication disable`,
+  `gnsi service authz default-policy allow-all`), `GNMI-MGMT-IN` MgmtEth
+  ingress ACL (only `172.20.32.1` for 57400/6514-return/22/ICMP, deny all).
+  Provisioned by `scripts/provision_mdt_gnmi_xrd.py` (router-generated RSA
+  4096 key + lab-CA-signed CSR/cert). The `meridianciscomdt` gateway Helm
+  release is live and streaming IOS-XR gNMI telemetry over mTLS to the OTel
+  collector.
 - **IOS-XE target (`OSL-CORE1-XE1`)**: c8000v IOS-XE 17.10.01a, thin vrnetlab
   image binding the cleaned qcow2 `/srv/lab/images/c8000v-17.10.01a/virtioa.qcow2`
   (factory-reset cleaned object store; original kept as
@@ -310,6 +321,41 @@ its own issue/project tooling (currently none).
 ---
 
 ## 8. Progress Log
+
+### 2026-12-23 — Dedicated IOS-XR gNMI target `OSL-CORE1-XR1`; gateway live
+- Added `OSL-CORE1-XR1` (dedicated XRd `srv6ispcourse/xrd-cp:27.1.1.20I`,
+  mgmt `172.20.32.61`, management-only, no data link) via `build_lab.py`
+  (`configs/xrd-mdt/OSL-CORE1-XR1.cfg`; lab now 71 nodes / 111 links); clean
+  clab-api destroy/deploy.
+- New `scripts/provision_mdt_gnmi_xrd.py` (root on bob, idempotent):
+  configures `domain name srv6ispcourse.local`, generates RSA 4096 key
+  `GNMI_KEY` on the router, trustpoint `GNMI_TRUST`, authenticates lab CA,
+  enrolls CSR (`crypto ca enroll`), signs with lab CA (SAN DNS
+  `OSL-CORE1-XR1`/`osl-core1-xr1.srv6ispcourse.local`, IP `172.20.32.61`,
+  EKU serverAuth), imports cert, creates local user `gnmi-client` mapped to
+  the gateway client cert CN (secret host-only), configures named gRPC server
+  `GNMI` (port 57400, listen `172.20.32.61`, services GNMI only, `tls mutual`,
+  TLS 1.2/1.3, six safe ECDHE AEAD TLS1.2 ciphers, metadata auth disabled,
+  gNSI authz default-policy allow-all), applies `GNMI-MGMT-IN` ingress ACL on
+  MgmtEth (only `172.20.32.1` for 57400, 6514-return, 22, ICMP; deny all).
+  Tested from a clean reset (full key/CSR/cert/gRPC/ACL provisioning passed)
+  and idempotent rerun; `provision_syslog_ca.py` XRDS now includes `.61`.
+- Pointed `meridianciscomdt` config + `mdtgateway` chart at `OSL-CORE1-XR1`
+  with five OpenConfig state paths (sample 30s), deployed the Helm release
+  `mdt-gateway` in `telemetry` (pod Running 1/1, read-only rootfs, non-root,
+  no Service). Verified live: gNMI 0.10.0/1179 models, subscription in sync,
+  stats 66 notifications / 498 points / 6 OTLP batches at 3 min, 0 errors /
+  0 dropped; OTel collector debug exporter logs 83 metrics / 83 datapoints per
+  30 s batch. TLS 1.3 + TLS 1.2 ECDHE AES-GCM accepted with server cert
+  verification OK; TLS 1.1 rejected; no client cert rejected
+  (`tls: certificate required`); gnmic cert-only without username/password
+  succeeds; jump PC `.250` blocked on SSH/gNMI/ICMP by `GNMI-MGMT-IN`.
+  Evidence `docs/evidence/mdt-gateway-xr-verification.out`, runbook
+  `docs/mdt-gateway.md`. `verify_charts.sh` updated for 71 containers and two
+  telemetry releases, `RESULT: PASS`.
+- IOS-XE gNMI blocker remains documented (c8000v 17.10.01a, CSR1000v 17.3.5,
+  IOL lack gnxi/gnmib; no cat9kv image); `OSL-CORE1-XE1` remains ready for a
+  gNMI-capable IOS-XE image.
 
 ### 2026-12-23 — IOS-XE c8000v lab node; `meridianciscomdt` gNMI→OTLP gateway; IOS-XE gNMI image blocker
 - Built the `OSL-CORE1-XE1` c8000v node into the lab (`70 nodes / 111 links`):

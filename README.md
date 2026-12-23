@@ -58,12 +58,13 @@ docs/
   verification.md              Evidence from the deployed lab
 keys/                          Public keys only (RSA + ed25519); NEVER put private keys here
 labs/srv6ispcourse/
-  srv6ispcourse.clab.yml       Generated containerlab topology (70 nodes, 111 links)
-  srv6ispcourse.clab.yml.annotations.json  Saved TopoViewer node positions (all 70 nodes)
+  srv6ispcourse.clab.yml       Generated containerlab topology (71 nodes, 111 links)
+  srv6ispcourse.clab.yml.annotations.json  Saved TopoViewer node positions (all 71 nodes)
   configs/xrd/*.cfg            36 XRd startup configs
   configs/ce/*.partial         31 IOL CE startup configs
   configs/switch/OSL-CORE1-SW.partial
   configs/xe/OSL-CORE1-XE1.cfg OSL-CORE1-XE1 c8000v IOS-XE startup config
+  configs/xrd-mdt/OSL-CORE1-XR1.cfg OSL-CORE1-XR1 dedicated IOS-XR gNMI target startup config
   configs/common/calvados_bootstrap.cfg   XRd RLIMIT_DATA fix (XR_RLIMIT=4096)
   jump-pc/                     Debian 12 Dockerfile, entrypoint, authorized_keys, ssh_config
   xrd-wrapper/                 Thin XRd image wrapper adding XR_BOOT_DELAY stagger
@@ -72,6 +73,7 @@ labs/srv6ispcourse/
   scripts/provision_syslog_ca.py  Import/confirm the Graylog lab CA on XRd routers, IOL-L2 switch and c8000v
   scripts/provision_snmpv3.py  Host-only SNMPv3 authPriv credential init and device provisioning (68 devices)
   scripts/provision_mdt_gnmi.py  Issue/import lab-CA server cert, enable secure gNMI if image supports gnxi
+  scripts/provision_mdt_gnmi_xrd.py  Issue/sign/import XRd gNMI server cert, name gRPC server + cert-only user + MgmtEth ACL
   scripts/snmp_devices.json    Generated SNMP target inventory (names, management IPs, platform, algorithms)
 scripts/
   deploy_lab.sh                Helper to build images and deploy via clab-api (run on lab host)
@@ -145,4 +147,5 @@ See `docs/deployment.md` for details. In short:
   provide iBGP VPNv4 reflection; no single site failure removes all RRs.
 - **Jump PC and switch**: `OSL-CORE1-PC` (Debian 12) is plugged into `OSL-CORE1-SW`
   (Cisco IOL-L2) at OSL-CORE1 and is the SSH jump host for the whole network.
+
 

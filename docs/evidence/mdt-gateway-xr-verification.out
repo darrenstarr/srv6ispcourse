@@ -1,0 +1,194 @@
+=== date
+Wed Dec 23 11:00:52 AM UTC 2026
+=== mdt-gateway pod
+NAME                           READY   STATUS    RESTARTS   AGE   IP            NODE   NOMINATED NODE   READINESS GATES
+mdt-gateway-6966954746-9x459   1/1     Running   0          71s   10.42.0.132   bob    <none>           <none>
+=== mdt-gateway logs
+{"time":"2026-12-23T10:59:42.841631458Z","level":"INFO","msg":"meridianciscomdt starting","version":"0.1.0","targets":1,"subscriptions":1}
+{"time":"2026-12-23T10:59:42.850759703Z","level":"INFO","msg":"gNMI client created","target":"OSL-CORE1-XR1","address":"172.20.32.61:57400","server_name":"OSL-CORE1-XR1"}
+{"time":"2026-12-23T10:59:42.851062191Z","level":"INFO","msg":"subscription started","target":"OSL-CORE1-XR1","subscription":"mdt","paths":5,"mode":"sample"}
+{"time":"2026-12-23T10:59:42.964721535Z","level":"INFO","msg":"gNMI capabilities","target":"OSL-CORE1-XR1","gnmi_version":"0.10.0","encodings":[4,3,2],"supported_models":1179}
+{"time":"2026-12-23T10:59:43.288832673Z","level":"INFO","msg":"subscription in sync","target":"OSL-CORE1-XR1","subscription":"mdt"}
+{"time":"2026-12-23T11:00:42.843538279Z","level":"INFO","msg":"stats","counters":{"gnmi_counters":0,"gnmi_errors":0,"gnmi_notifications":22,"gnmi_points":166,"gnmi_skipped":0,"gnmi_strings":138,"gnmi_syncs":1,"otlp_batches":2,"otlp_dropped":0,"otlp_errors":0,"otlp_points":166}}
+=== mdt-gateway deployment securityContext
+{"fsGroup":65532,"runAsGroup":65532,"runAsNonRoot":true,"runAsUser":65532,"seccompProfile":{"type":"RuntimeDefault"}}
+{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true}
+meridianciscomdt:0.1.0
+=== telemetry services
+NAME             TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)             AGE
+otel-collector   ClusterIP   10.43.216.221   <none>        4317/TCP,4318/TCP   7h39m
+=== otel-collector logs
+Found 2 pods, using pod/otel-collector-d87967c9-bppv2
+2026-12-23T10:59:07.330Z	info	Metrics	{"resource": {"service.instance.id": "ea78f842-2c97-4dec-913c-d5c84c5b6334", "service.name": "otelcol-contrib", "service.version": "0.167.0"}, "otelcol.component.id": "debug", "otelcol.component.kind": "exporter", "otelcol.signal": "metrics", "resource metrics": 1, "metrics": 15, "data points": 15}
+2026-12-23T10:59:15.331Z	info	Metrics	{"resource": {"service.instance.id": "ea78f842-2c97-4dec-913c-d5c84c5b6334", "service.name": "otelcol-contrib", "service.version": "0.167.0"}, "otelcol.component.id": "debug", "otelcol.component.kind": "exporter", "otelcol.signal": "metrics", "resource metrics": 1, "metrics": 68, "data points": 68}
+2026-12-23T10:59:16.331Z	info	Metrics	{"resource": {"service.instance.id": "ea78f842-2c97-4dec-913c-d5c84c5b6334", "service.name": "otelcol-contrib", "service.version": "0.167.0"}, "otelcol.component.id": "debug", "otelcol.component.kind": "exporter", "otelcol.signal": "metrics", "resource metrics": 1, "metrics": 15, "data points": 15}
+2026-12-23T10:59:25.332Z	info	Metrics	{"resource": {"service.instance.id": "ea78f842-2c97-4dec-913c-d5c84c5b6334", "service.name": "otelcol-contrib", "service.version": "0.167.0"}, "otelcol.component.id": "debug", "otelcol.component.kind": "exporter", "otelcol.signal": "metrics", "resource metrics": 1, "metrics": 83, "data points": 83}
+2026-12-23T10:59:35.331Z	info	Metrics	{"resource": {"service.instance.id": "ea78f842-2c97-4dec-913c-d5c84c5b6334", "service.name": "otelcol-contrib", "service.version": "0.167.0"}, "otelcol.component.id": "debug", "otelcol.component.kind": "exporter", "otelcol.signal": "metrics", "resource metrics": 1, "metrics": 83, "data points": 83}
+2026-12-23T10:59:44.895Z	info	Metrics	{"resource": {"service.instance.id": "ea78f842-2c97-4dec-913c-d5c84c5b6334", "service.name": "otelcol-contrib", "service.version": "0.167.0"}, "otelcol.component.id": "debug", "otelcol.component.kind": "exporter", "otelcol.signal": "metrics", "resource metrics": 1, "metrics": 83, "data points": 83}
+2026-12-23T11:00:14.844Z	info	Metrics	{"resource": {"service.instance.id": "ea78f842-2c97-4dec-913c-d5c84c5b6334", "service.name": "otelcol-contrib", "service.version": "0.167.0"}, "otelcol.component.id": "debug", "otelcol.component.kind": "exporter", "otelcol.signal": "metrics", "resource metrics": 1, "metrics": 83, "data points": 83}
+2026-12-23T11:00:44.845Z	info	Metrics	{"resource": {"service.instance.id": "ea78f842-2c97-4dec-913c-d5c84c5b6334", "service.name": "otelcol-contrib", "service.version": "0.167.0"}, "otelcol.component.id": "debug", "otelcol.component.kind": "exporter", "otelcol.signal": "metrics", "resource metrics": 1, "metrics": 83, "data points": 83}
+=== XR1 grpc config
+
+
+Wed Dec 23 11:00:59.248 UTC
+grpc
+ gnsi service authz default-policy allow-all
+ server GNMI
+  vrf default
+  port 57400
+  tls mutual
+  tls cipher enable ecdhe-rsa-chacha20-poly1305,ecdhe-ecdsa-chacha20-poly1305,ecdhe-rsa-aes256-gcm-sha384,ecdhe-ecdsa-aes256-gcm-sha384,ecdhe-rsa-aes128-gcm-sha256,ecdhe-ecdsa-aes128-gcm-sha256
+  tls cipher default disable
+  tls version max-version 1.3
+  tls version min-version 1.2
+  tls trustpoint GNMI_TRUST
+  services GNMI
+  listen-addresses 172.20.32.61
+  metadata-authentication disable
+ !
+!
+
+=== XR1 ACL
+
+
+Wed Dec 23 11:01:04.940 UTC
+ipv4 access-list GNMI-MGMT-IN
+ 10 permit tcp host 172.20.32.1 host 172.20.32.61 eq 57400 (199 matches)
+ 20 permit tcp host 172.20.32.1 eq 6514 host 172.20.32.61 (13 matches)
+ 30 permit tcp host 172.20.32.1 host 172.20.32.61 eq ssh (100 matches)
+ 40 permit icmp host 172.20.32.1 host 172.20.32.61
+ 50 deny ipv4 any any
+=== XR1 trustpoint
+Trustpoint       : GNMI_TRUST
+==================================================
+CA certificate 
+  Serial Number  : 24:B5:AC:E6:C7:98:2A:C2:FF:9B:F9:E0:0F:FE:F1:26:DB:7F:C2:48
+  Subject:
+	CN=srv6ispcourse Graylog Lab CA
+  Issued By      :
+	CN=srv6ispcourse Graylog Lab CA
+  Validity Start : 11:46:56 UTC Tue Dec 22 2026
+  Validity End   : 11:46:56 UTC Fri Dec 19 2036
+  SHA1 Fingerprint:
+	 04C6BF7E586D2ABA7DB83E55EE7E2E747DFDB782 
+Router certificate
+  Key usage      : General Purpose 
+  Status         : Available 
+  Serial Number  : 18:32:42:C5:CF:EF:58:4E:0A:67:09:ED:27:B0:8E:17:51:2D:BE:20
+  Subject:
+	unstructuredName=OSL-CORE1-XR1.srv6ispcourse.local,CN=OSL-CORE1-XR1
+  Issued By      :
+	CN=srv6ispcourse Graylog Lab CA
+  Validity Start : 10:58:31 UTC Wed Dec 23 2026
+  Validity End   : 10:58:31 UTC Tue Mar 27 2029
+  SHA1 Fingerprint:
+	 CB40631780E86554D2DFB821B5ACF8E4CC4B11DF 
+Associated Trustpoint: GNMI_TRUST 
+=== XR1 emsd server
+Port                                    : 57400
+VRF                                     : global-vrf
+Local connection                        : No
+Enabled                                 : Yes
+Services                                : GNMI
+Listen addresses                        : 172.20.32.61
+Address family                          : dual
+TLS                                     : TLS-Mutual
+TLS Minimum Version                     : TLS 1.2
+TLS Maximum Version                     : TLS 1.3
+Trustpoint                              : GNMI_TRUST
+SSL Profile ID                          : 
+Metadata Authentication                 : disabled
+Certificate common name                 : ems.cisco.com
+
+TLS cipher suites
+  Default                               : disable
+  Default TLS1.3                        : aes_128_gcm_sha256
+                                        : aes_256_gcm_sha384
+                                        : chacha20_poly1305_sha256
+
+  Enable                                : ecdhe-rsa-chacha20-poly1305,ecdhe-ecdsa-chacha20-poly1305,ecdhe-rsa-aes256-gcm-sha384,ecdhe-ecdsa-aes256-gcm-sha384,ecdhe-rsa-aes128-gcm-sha256,ecdhe-ecdsa-aes128-gcm-sha256
+  Disable                               : 
+
+  Operational enable                    : ecdhe-rsa-chacha20-poly1305
+                                        : ecdhe-ecdsa-chacha20-poly1305
+                                        : ecdhe-rsa-aes128-gcm-sha256
+                                        : ecdhe-ecdsa-aes128-gcm-sha256
+                                        : ecdhe-rsa-aes256-gcm-sha384
+                                        : ecdhe-ecdsa-aes256-gcm-sha384
+  Operational disable                   : ecdhe-rsa-aes128-sha
+                                        : ecdhe-ecdsa-aes128-sha
+                                        : ecdhe-rsa-aes256-sha
+                                        : ecdhe-ecdsa-aes256-sha
+                                        : aes128-gcm-sha256
+                                        : aes256-gcm-sha384
+                                        : aes128-sha
+                                        : aes256-sha
+
+DSCP                                    : 0
+TTL                                     : 64
+Keepalive time                          : 30
+Keepalive timeout                       : 20
+Keepalive enforcement minimum time      : 300
+Maximum concurrent streams              : 32
+Latest Connection Id                    : 4
+Maximum preauth connections per source  : 64
+Auth deadline (seconds)                 : 20
+Preauth rejected (per-source limit)     : 0
+Preauth dropped (auth deadline)         : 0
+
+--------------------------------------------------------------------------------
+
+Global settings
+Maximum requests                        : 128
+Maximum requests per user               : 10
+Maximum streaming gRPCs                 : 32
+Maximum streaming gRPCs per user        : 32
+Memory limit (MB)                       : 1024
+
+=== TLS 1.3 mTLS
+Requested Signature Algorithms: RSA-PSS+SHA256:ECDSA+SHA256:ed25519:RSA-PSS+SHA384:RSA-PSS+SHA512:ECDSA+SHA384:ECDSA+SHA512
+Peer certificate: CN=OSL-CORE1-XR1, unstructuredName=OSL-CORE1-XR1.srv6ispcourse.local
+Hash used: SHA256
+Signature type: rsa_pss_rsae_sha256
+Verification: OK
+Negotiated TLS1.3 group: X25519MLKEM768
+DONE
+=== TLS 1.2 mTLS
+Peer certificate: CN=OSL-CORE1-XR1, unstructuredName=OSL-CORE1-XR1.srv6ispcourse.local
+Hash used: SHA256
+Signature type: rsa_pss_rsae_sha256
+Verification: OK
+Supported Elliptic Curve Point Formats: uncompressed
+Peer Temp Key: X25519, 253 bits
+          @      DONE
+=== TLS1.1
+Connecting to 172.20.32.61
+40E704EEE9710000:error:0A0000BF:SSL routines:tls_setup_handshake:no protocols available:../ssl/statem/statem_lib.c:155:
+=== no client cert
+Hash used: SHA256
+Signature type: rsa_pss_rsae_sha256
+Verification: OK
+Negotiated TLS1.3 group: X25519MLKEM768
+DONE
+=== gnmic cert-only capabilities
+gNMI version: 0.10.0
+  - JSON_IETF
+  - ASCII
+  - PROTO
+=== jump PC ACL test
+pc-ssh-BLOCKED
+pc-gnmi-BLOCKED
+pc-ping-BLOCKED
+=== XR1 syslog lines
+=== gnmic without client cert
+target "172.20.32.61:57400", capabilities request failed: "172.20.32.61:57400" CapabilitiesRequest failed: rpc error: code = Unavailable desc = connection error: desc = "error reading server preface: remote error: tls: certificate required"
+Error: one or more requests failed
+=== provision script idempotent rerun
+target OSL-CORE1-XR1 (172.20.32.61)
+RSA key: GNMI_KEY present
+CA: already authenticated in GNMI_TRUST
+router certificate: already installed
+gRPC user: gnmi-client present
+gRPC server: already configured
+ACL: GNMI-MGMT-IN already applied
+

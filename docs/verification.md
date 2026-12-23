@@ -301,3 +301,33 @@ ECDHE-AES-GCM verified, no-client-cert rejected, TLS 1.1 unavailable.
 Evidence: `docs/evidence/mdt-gateway-verification.out`; runbook
 `docs/mdt-gateway.md`. A gNMI-capable IOS-XE image (c8000v 17.14+ or
 Catalyst 9000v/C9300) is the remaining blocker for live IOS-XE MDT.
+
+## 12. Dedicated IOS-XR gNMI target `OSL-CORE1-XR1` and live gateway (2026-12-23)
+
+Because no available IOS-XE image supports gNMI, a dedicated management-only
+XRd 27.1.1.20I node `OSL-CORE1-XR1` (`172.20.32.61`, lab now 71 nodes / 111
+links) was added. `provision_mdt_gnmi_xrd.py` generated a router-side RSA
+4096 key `GNMI_KEY`, enrolled a CSR, signed it with the lab CA (SAN
+`OSL-CORE1-XR1` / `osl-core1-xr1.srv6ispcourse.local` / `172.20.32.61`),
+imported it into trustpoint `GNMI_TRUST`, created local user `gnmi-client`
+for cert-CN mapping, configured the named gRPC server `GNMI` (port 57400,
+listen `172.20.32.61`, services GNMI only, TLS 1.2/1.3 mutual with six
+explicit ECDHE AEAD TLS 1.2 suites, metadata authentication disabled, gNSI
+authz default-policy allow-all) and applied the `GNMI-MGMT-IN` MgmtEth ingress
+ACL (only `172.20.32.1` for 57400, syslog return 6514, SSH 22 and ICMP;
+deny all). The script was verified from a clean reset and on idempotent rerun.
+
+The `mdt-gateway` Helm release (telemetry namespace) is deployed and streams
+five OpenConfig state paths from `OSL-CORE1-XR1` over mTLS to the OTel
+collector over mTLS: pod 1/1 Running, non-root, read-only rootfs, no Service;
+gNMI 0.10.0, 1179 supported models, subscription in sync, 66 notifications /
+498 points / 6 OTLP batches after 3 min with 0 errors/dropped; collector debug
+exporter logs 83 metrics / 83 data points per 30 s batch. TLS 1.3 and TLS 1.2
+ECDHE AES-GCM accepted with server certificate verification OK; TLS 1.1
+rejected; no client certificate rejected (`tls: certificate required`);
+cert-only gnmic works with no username/password; jump PC `.250` is blocked on
+SSH/gNMI/ICMP by the ACL. Evidence:
+`docs/evidence/mdt-gateway-xr-verification.out`; runbook
+`docs/mdt-gateway.md`. `verify_charts.sh` PASS (5 releases, 71 containers);
+SNMP 68/68 up. The original IOS-XE gNMI router/switch target remains blocked
+by available images.

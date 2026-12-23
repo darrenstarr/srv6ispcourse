@@ -81,7 +81,7 @@ minimal image + bind mount without re-baking the 2 GB qcow2.
 ```bash
 cd /home/cave/.clab/srv6ispcourse
 containerlab validate -t srv6ispcourse.clab.yml
-# Topology is valid name=srv6ispcourse nodes=70 links=111
+# Topology is valid name=srv6ispcourse nodes=71 links=111
 ```
 
 If run as `cave`, validation can stop at the jump-pc bind path with
@@ -129,7 +129,7 @@ limit:
 
 ```bash
 WORKERS=2 python3 /home/cave/.clab/srv6ispcourse/scripts/provision_syslog_ca.py
-# SUMMARY total=38 imported=... skipped=... failed=0
+# SUMMARY total=39 imported=... skipped=... failed=0
 ```
 
 The script answers the interactive `Do you accept this certificate? [yes/no]`
@@ -251,3 +251,4 @@ Graylog syslog-over-TLS checks (all 36 XRd routers, `OSL-CORE1-SW`,
 - **Host sysctls** on bob: `/etc/sysctl.d/99-clab-xrd.conf`,
   `/etc/sysctl.d/99-clab-inotify.conf` are needed for XRd; keep them on any host
   that runs this lab.
+
