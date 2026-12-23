@@ -75,6 +75,7 @@ labs/srv6ispcourse/
   scripts/provision_mdt_gnmi.py  Issue/import lab-CA server cert, enable secure gNMI if image supports gnxi
   scripts/provision_mdt_gnmi_xrd.py  Issue/sign/import XRd gNMI server cert, name gRPC server + cert-only user + MgmtEth ACL
   scripts/snmp_devices.json    Generated SNMP target inventory (names, management IPs, platform, algorithms)
+  scripts/mdt_xrd_devices.json Generated IOS-XR gNMI/MDT inventory (36 XRd + OSL-CORE1-XR1)
 scripts/
   deploy_lab.sh                Helper to build images and deploy via clab-api (run on lab host)
 infra/k8s/                     Helm charts + shared secret/deploy tooling for the bob k3s stacks

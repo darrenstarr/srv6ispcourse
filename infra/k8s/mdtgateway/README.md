@@ -6,12 +6,15 @@ loopback-only health endpoint (`127.0.0.1:8080`) probed with `-healthcheck`.
 
 ## Status
 
-Deployed (release `mdt-gateway`, revision 1) and live: `files/config.yaml`
-targets the dedicated IOS-XR node `OSL-CORE1-XR1` (`172.20.32.61:57400`,
-mTLS cert-only, `gnmi-client` cert CN mapped to the local XR user) and streams
-five OpenConfig state paths to `otel-collector.telemetry.svc.cluster.local:4317`
-over mTLS. See `srv6course/docs/mdt-gateway.md` and
-`docs/evidence/mdt-gateway-xr-verification.out`.
+Deployed (release `mdt-gateway`, revision 2) and live: `files/config.yaml`
+targets all 37 IOS-XR lab routers (36 P/PE XRd + dedicated `OSL-CORE1-XR1`,
+mTLS cert-only, `gnmi-client` cert CN mapped to a local XR user per device)
+and streams five OpenConfig state paths per target to
+`otel-collector.telemetry.svc.cluster.local:4317` over mTLS. 37/37
+subscriptions in sync (gNMI 0.10.0, 1179 models), 0 errors/dropped; OTel
+collector receives 37 resource metrics / 9002 data points per 30 s batch.
+See `srv6course/docs/mdt-gateway.md` and
+`srv6course/docs/evidence/mdt-gateway-all-xrd-verification.out`.
 
 The original IOS-XE target remains blocked: c8000v 17.10.01a, CSR1000v
 17.03.02/17.3.5 and IOL images lack the `gnxi`/`gnmib` gNMI implementation

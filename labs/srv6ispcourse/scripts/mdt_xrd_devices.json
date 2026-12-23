@@ -1,0 +1,187 @@
+[
+  {
+    "name": "OSL-CORE1-P1",
+    "ip": "172.20.32.11",
+    "site": "OSL-CORE1"
+  },
+  {
+    "name": "OSL-CORE1-P2",
+    "ip": "172.20.32.12",
+    "site": "OSL-CORE1"
+  },
+  {
+    "name": "OSL-CORE2-P1",
+    "ip": "172.20.32.13",
+    "site": "OSL-CORE2"
+  },
+  {
+    "name": "OSL-CORE2-P2",
+    "ip": "172.20.32.14",
+    "site": "OSL-CORE2"
+  },
+  {
+    "name": "KRS-CORE1-P1",
+    "ip": "172.20.32.15",
+    "site": "KRS-CORE1"
+  },
+  {
+    "name": "KRS-CORE1-P2",
+    "ip": "172.20.32.16",
+    "site": "KRS-CORE1"
+  },
+  {
+    "name": "SVG-CORE1-P1",
+    "ip": "172.20.32.17",
+    "site": "SVG-CORE1"
+  },
+  {
+    "name": "SVG-CORE1-P2",
+    "ip": "172.20.32.18",
+    "site": "SVG-CORE1"
+  },
+  {
+    "name": "BGO-CORE1-P1",
+    "ip": "172.20.32.19",
+    "site": "BGO-CORE1"
+  },
+  {
+    "name": "BGO-CORE1-P2",
+    "ip": "172.20.32.20",
+    "site": "BGO-CORE1"
+  },
+  {
+    "name": "TRD-CORE1-P1",
+    "ip": "172.20.32.21",
+    "site": "TRD-CORE1"
+  },
+  {
+    "name": "TRD-CORE1-P2",
+    "ip": "172.20.32.22",
+    "site": "TRD-CORE1"
+  },
+  {
+    "name": "OSL-PE1-1",
+    "ip": "172.20.32.31",
+    "site": "OSL-PE1"
+  },
+  {
+    "name": "OSL-PE1-2",
+    "ip": "172.20.32.32",
+    "site": "OSL-PE1"
+  },
+  {
+    "name": "OSL-PE2-1",
+    "ip": "172.20.32.33",
+    "site": "OSL-PE2"
+  },
+  {
+    "name": "OSL-PE2-2",
+    "ip": "172.20.32.34",
+    "site": "OSL-PE2"
+  },
+  {
+    "name": "OSL-PE3-1",
+    "ip": "172.20.32.35",
+    "site": "OSL-PE3"
+  },
+  {
+    "name": "OSL-PE3-2",
+    "ip": "172.20.32.36",
+    "site": "OSL-PE3"
+  },
+  {
+    "name": "HAM-PE1-1",
+    "ip": "172.20.32.37",
+    "site": "HAM-PE1"
+  },
+  {
+    "name": "HAM-PE1-2",
+    "ip": "172.20.32.38",
+    "site": "HAM-PE1"
+  },
+  {
+    "name": "RJU-PE1-1",
+    "ip": "172.20.32.39",
+    "site": "RJU-PE1"
+  },
+  {
+    "name": "RJU-PE1-2",
+    "ip": "172.20.32.40",
+    "site": "RJU-PE1"
+  },
+  {
+    "name": "BGO-PE1-1",
+    "ip": "172.20.32.41",
+    "site": "BGO-PE1"
+  },
+  {
+    "name": "BGO-PE1-2",
+    "ip": "172.20.32.42",
+    "site": "BGO-PE1"
+  },
+  {
+    "name": "AES-PE1-1",
+    "ip": "172.20.32.43",
+    "site": "AES-PE1"
+  },
+  {
+    "name": "AES-PE1-2",
+    "ip": "172.20.32.44",
+    "site": "AES-PE1"
+  },
+  {
+    "name": "NAM-PE1-1",
+    "ip": "172.20.32.45",
+    "site": "NAM-PE1"
+  },
+  {
+    "name": "NAM-PE1-2",
+    "ip": "172.20.32.46",
+    "site": "NAM-PE1"
+  },
+  {
+    "name": "MQN-PE1-1",
+    "ip": "172.20.32.47",
+    "site": "MQN-PE1"
+  },
+  {
+    "name": "MQN-PE1-2",
+    "ip": "172.20.32.48",
+    "site": "MQN-PE1"
+  },
+  {
+    "name": "GLO-PE1-1",
+    "ip": "172.20.32.49",
+    "site": "GLO-PE1"
+  },
+  {
+    "name": "GLO-PE1-2",
+    "ip": "172.20.32.50",
+    "site": "GLO-PE1"
+  },
+  {
+    "name": "BOO-PE1-1",
+    "ip": "172.20.32.51",
+    "site": "BOO-PE1"
+  },
+  {
+    "name": "BOO-PE1-2",
+    "ip": "172.20.32.52",
+    "site": "BOO-PE1"
+  },
+  {
+    "name": "TOS-PE1-1",
+    "ip": "172.20.32.53",
+    "site": "TOS-PE1"
+  },
+  {
+    "name": "TOS-PE1-2",
+    "ip": "172.20.32.54",
+    "site": "TOS-PE1"
+  },
+  {
+    "name": "OSL-CORE1-XR1",
+    "ip": "172.20.32.61",
+    "site": "OSL-CORE1"
+  }
+]

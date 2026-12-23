@@ -1,0 +1,81 @@
+=== date
+Wed Dec 23 11:26:08 AM UTC 2026
+=== provisioning summary
+TOS-PE1-2: ok
+TOS-PE1-1: ok
+SUMMARY total=37 ok=37 failed=0
+=== target reachability (TCP 57400 from bob)
+OSL-CORE1-P1     172.20.32.11:57400 open
+OSL-CORE1-P2     172.20.32.12:57400 open
+OSL-CORE2-P1     172.20.32.13:57400 open
+OSL-CORE2-P2     172.20.32.14:57400 open
+KRS-CORE1-P1     172.20.32.15:57400 open
+KRS-CORE1-P2     172.20.32.16:57400 open
+SVG-CORE1-P1     172.20.32.17:57400 open
+SVG-CORE1-P2     172.20.32.18:57400 open
+BGO-CORE1-P1     172.20.32.19:57400 open
+BGO-CORE1-P2     172.20.32.20:57400 open
+TRD-CORE1-P1     172.20.32.21:57400 open
+TRD-CORE1-P2     172.20.32.22:57400 open
+OSL-PE1-1        172.20.32.31:57400 open
+OSL-PE1-2        172.20.32.32:57400 open
+OSL-PE2-1        172.20.32.33:57400 open
+OSL-PE2-2        172.20.32.34:57400 open
+OSL-PE3-1        172.20.32.35:57400 open
+OSL-PE3-2        172.20.32.36:57400 open
+HAM-PE1-1        172.20.32.37:57400 open
+HAM-PE1-2        172.20.32.38:57400 open
+RJU-PE1-1        172.20.32.39:57400 open
+RJU-PE1-2        172.20.32.40:57400 open
+BGO-PE1-1        172.20.32.41:57400 open
+BGO-PE1-2        172.20.32.42:57400 open
+AES-PE1-1        172.20.32.43:57400 open
+AES-PE1-2        172.20.32.44:57400 open
+NAM-PE1-1        172.20.32.45:57400 open
+NAM-PE1-2        172.20.32.46:57400 open
+MQN-PE1-1        172.20.32.47:57400 open
+MQN-PE1-2        172.20.32.48:57400 open
+GLO-PE1-1        172.20.32.49:57400 open
+GLO-PE1-2        172.20.32.50:57400 open
+BOO-PE1-1        172.20.32.51:57400 open
+BOO-PE1-2        172.20.32.52:57400 open
+TOS-PE1-1        172.20.32.53:57400 open
+TOS-PE1-2        172.20.32.54:57400 open
+OSL-CORE1-XR1    172.20.32.61:57400 open
+REACHABLE 37/37
+
+=== mdt-gateway pod
+NAME                           READY   STATUS    RESTARTS   AGE   IP            NODE   NOMINATED NODE   READINESS GATES
+mdt-gateway-66ff59986b-4s4t7   1/1     Running   0          86s   10.42.0.142   bob    <none>           <none>
+=== mdt-gateway log counts
+clients=37 syncs=37 errors=0 level_errors=0
+{"time":"2026-12-23T11:25:52.891307102Z","level":"INFO","msg":"stats","counters":{"gnmi_counters":0,"gnmi_errors":0,"gnmi_notifications":2144,"gnmi_points":18004,"gnmi_skipped":0,"gnmi_strings":14226,"gnmi_syncs":37,"otlp_batches":3,"otlp_dropped":0,"otlp_errors":0,"otlp_points":18004}}
+=== otel-collector recent
+2026-12-23T11:24:57.004Z	info	Metrics	{"resource": {"service.instance.id": "ea78f842-2c97-4dec-913c-d5c84c5b6334", "service.name": "otelcol-contrib", "service.version": "0.167.0"}, "otelcol.component.id": "debug", "otelcol.component.kind": "exporter", "otelcol.signal": "metrics", "resource metrics": 34, "metrics": 7962, "data points": 7962}
+2026-12-23T11:24:58.898Z	info	Metrics	{"resource": {"service.instance.id": "ea78f842-2c97-4dec-913c-d5c84c5b6334", "service.name": "otelcol-contrib", "service.version": "0.167.0"}, "otelcol.component.id": "debug", "otelcol.component.kind": "exporter", "otelcol.signal": "metrics", "resource metrics": 8, "metrics": 1040, "data points": 1040}
+2026-12-23T11:25:25.042Z	info	Metrics	{"resource": {"service.instance.id": "ea78f842-2c97-4dec-913c-d5c84c5b6334", "service.name": "otelcol-contrib", "service.version": "0.167.0"}, "otelcol.component.id": "debug", "otelcol.component.kind": "exporter", "otelcol.signal": "metrics", "resource metrics": 37, "metrics": 9002, "data points": 9002}
+2026-12-23T11:25:54.956Z	info	Metrics	{"resource": {"service.instance.id": "ea78f842-2c97-4dec-913c-d5c84c5b6334", "service.name": "otelcol-contrib", "service.version": "0.167.0"}, "otelcol.component.id": "debug", "otelcol.component.kind": "exporter", "otelcol.signal": "metrics", "resource metrics": 37, "metrics": 9002, "data points": 9002}
+=== gateway pod resources
+NAME                            CPU(cores)   MEMORY(bytes)   
+mdt-gateway-66ff59986b-4s4t7    41m          28Mi            
+otel-collector-d87967c9-bppv2   4m           58Mi            
+=== XR1 ACL
+
+
+Wed Dec 23 11:26:26.582 UTC
+ipv4 access-list GNMI-MGMT-IN
+ 10 permit tcp host 172.20.32.1 host 172.20.32.61 eq 57400 (144 matches)
+ 15 permit tcp host 172.20.32.1 eq 6514 host 172.20.32.61 (8 matches)
+ 20 permit tcp host 172.20.32.1 host 172.20.32.61 eq ssh (33 matches)
+ 25 permit tcp host 172.20.32.250 host 172.20.32.61 eq ssh
+ 30 permit icmp host 172.20.32.1 host 172.20.32.61
+ 35 permit icmp host 172.20.32.250 host 172.20.32.61
+ 40 permit udp host 172.20.32.1 host 172.20.32.61 eq snmp
+ 45 permit udp host 10.2.0.3 host 172.20.32.61 eq snmp
+ 50 permit udp 10.42.0.0 0.0.255.255 host 172.20.32.61 eq snmp
+ 55 permit udp 10.43.0.0 0.0.255.255 host 172.20.32.61 eq snmp
+ 60 deny ipv4 any any (1 match)
+=== jump PC checks
+pc-xr1-gnmi-BLOCKED
+pc-core1-p1-gnmi-BLOCKED
+pc-core1-p1-ssh-OPEN

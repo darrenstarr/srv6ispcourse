@@ -331,3 +331,27 @@ SSH/gNMI/ICMP by the ACL. Evidence:
 `docs/mdt-gateway.md`. `verify_charts.sh` PASS (5 releases, 71 containers);
 SNMP 68/68 up. The original IOS-XE gNMI router/switch target remains blocked
 by available images.
+
+## 13. All 37 IOS-XR gNMI targets streaming to OpenTelemetry (2026-12-23)
+
+`provision_mdt_gnmi_xrd.py` was extended to provision every IOS-XR lab
+device (36 P/PE XRd + dedicated `OSL-CORE1-XR1`, inventory
+`scripts/mdt_xrd_devices.json`) with the hardened gNMI profile (per-router
+RSA 4096 key and lab-CA-signed cert in `GNMI_TRUST`, local cert-CN user
+`gnmi-client`, named gRPC server `GNMI` on 57400 bound to the mgmt IP,
+TLS mutual 1.2/1.3 with six explicit ECDHE AEAD TLS1.2 suites, metadata auth
+disabled, gNSI authz default-policy allow-all, `GNMI-MGMT-IN` MgmtEth ACL
+with gNMI only from `172.20.32.1` and SSH/ICMP from `172.20.32.1` and the
+jump PC `.250` plus SNMP UDP/161 from monitoring sources). Provisioning:
+`SUMMARY total=37 ok=37 failed=0`; all 37 TCP/57400 reachable.
+
+The `mdt-gateway` Helm release was upgraded to revision 2 with all 37 targets
+(5 OpenConfig state paths each, sample 30s, batch 10000, resources
+200m/128Mi requests and 1000m/512Mi limits). Pod Running 1/1, 37
+`gNMI client created`, 37 `subscription in sync`, 0 subscription errors,
+0 ERROR-level logs; stats at ~60s: 2144 notifications, 18004 points, 37
+syncs, 0 OTLP errors/dropped; OTel collector logs 37 resource metrics /
+9002 metrics / 9002 data points per 30 s batch; pod ~21-41m CPU, ~28 MiB
+memory. Jump PC gNMI to `OSL-CORE1-XR1` and `OSL-CORE1-P1` is blocked by the
+ACL while jump PC SSH to baseline XRds remains available for lab management.
+Evidence: `docs/evidence/mdt-gateway-all-xrd-verification.out`.

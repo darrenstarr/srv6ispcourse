@@ -1146,6 +1146,19 @@ def main() -> None:
         json.dumps(snmp_devices, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
 
+    # IOS-XR gNMI/MDT device inventory for provision_mdt_gnmi_xrd.py and the
+    # meridianciscomdt target list (36 XRd P/PE routers + dedicated XR1).
+    mdt_xrd_devices = [
+        {"name": r["name"], "ip": r["mgmt_ipv4"], "site": r["site"]}
+        for r in TOPO["routers"]
+    ]
+    mdt_xrd_devices.append(
+        {"name": XR_NODE, "ip": XR_MGMT_IPV4, "site": "OSL-CORE1"}
+    )
+    (LAB_DIR / "scripts" / "mdt_xrd_devices.json").write_text(
+        json.dumps(mdt_xrd_devices, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
+
     # Verification scripts
     backbone = TOPO["routers"]
     verify_mgmt = textwrap.dedent(
