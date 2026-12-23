@@ -1,0 +1,57 @@
+# Values for the `graylog` release in namespace `logging`.
+
+mongodb:
+  image:
+    repository: mongo
+    tag: "7.0"
+  persistence:
+    size: 5Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+opensearch:
+  image:
+    repository: opensearchproject/opensearch
+    tag: "2.19.9"
+  javaOpts: >-
+    -Xms1g -Xmx1g
+    -Djdk.tls.server.protocols=TLSv1.3,TLSv1.2
+    -Djdk.tls.client.protocols=TLSv1.3,TLSv1.2
+    -Djdk.tls.namedGroups=x25519,secp384r1
+    -Djdk.tls.server.cipherSuites=TLS_AES_256_GCM_SHA384,TLS_CHACHA20_POLY1305_SHA256,TLS_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+  persistence:
+    size: 20Gi
+  resources:
+    requests:
+      cpu: 250m
+      memory: 2Gi
+    limits:
+      cpu: "2"
+      memory: 3Gi
+
+graylog:
+  image:
+    repository: graylog/graylog
+    tag: "6.3.15"
+  persistence:
+    size: 5Gi
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      cpu: "2"
+      memory: 3Gi
+  syslogExternalIp: 172.20.32.1
+  timezone: Europe/Oslo
+
+dbAuthSecret: graylog-db-auth
+syslogTlsSecret: graylog-syslog-tls
+internalTlsSecret: graylog-internal-tls
+secretsSecret: graylog-secrets
+opensearchConfigFile: files/opensearch.yml

@@ -1,25 +1,30 @@
 #!/usr/bin/env python3
-"""Render snmp_exporter and Prometheus configuration from the host-only SNMP
-credentials and the generated lab device inventory, then apply the resulting
-Kubernetes Secret (snmp.yml, credentials stay in-cluster only) and ConfigMap
-(prometheus.yml, no secrets).
+"""Render snmp_exporter and Prometheus configuration files for the monitoring
+Helm chart from the host-only SNMP credentials and the generated lab device
+inventory.
 
-Run on bob after `provision_snmpv3.py --init` and before applying the
-monitoring manifests (or after a device/credential change + rollout restart):
+Writes two generated (git-ignored) files into the chart's `files/` directory:
+  * `files/snmp.yml` - contains SNMPv3 credentials; provision_secrets.py loads
+    it into the Kubernetes Secret `snmp-exporter-config` from the chart's
+    secret-requirements.yaml.
+  * `files/prometheus.yml` - no secrets; the chart renders it into the
+    `prometheus-config` ConfigMap.
+
+Run on bob after `provision_snmpv3.py --init`, before `provision_secrets.py`
+and `helm upgrade --install` (and after a device/credential change, then
+restart the snmp-exporter/Prometheus deployments):
 
   python3 render_monitoring_config.py \
     --secret-file /home/cave/.clab/srv6ispcourse-secrets/snmpv3.json \
     --devices /home/cave/.clab/srv6ispcourse/scripts/snmp_devices.json \
-    --modules /home/cave/.clab/monitoring/snmp-exporter/modules.yml
+    --modules /home/cave/.clab/k8s/monitoring/snmp-exporter/modules.yml
 """
 from __future__ import annotations
 
 import argparse
-import base64
 import json
 import pathlib
 import re
-import subprocess
 import sys
 
 import yaml
@@ -127,26 +132,16 @@ def build_prometheus_config(devices: list[dict], key_by_name: dict[str, str]) ->
     }
 
 
-def kubectl_apply(obj: dict) -> None:
-    proc = subprocess.run(
-        ["kubectl", "apply", "-f", "-"],
-        input=json.dumps(obj),
-        text=True,
-        capture_output=True,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(f"kubectl apply failed: {proc.stderr.strip() or proc.stdout.strip()}")
-
-
 def main() -> int:
+    default_out = pathlib.Path(__file__).resolve().parent / "files"
     ap = argparse.ArgumentParser()
     ap.add_argument("--secret-file", type=pathlib.Path,
                     default=pathlib.Path("/home/cave/.clab/srv6ispcourse-secrets/snmpv3.json"))
     ap.add_argument("--devices", type=pathlib.Path,
                     default=pathlib.Path("/home/cave/.clab/srv6ispcourse/scripts/snmp_devices.json"))
     ap.add_argument("--modules", type=pathlib.Path,
-                    default=pathlib.Path("/home/cave/.clab/monitoring/snmp-exporter/modules.yml"))
-    ap.add_argument("--no-apply", action="store_true")
+                    default=pathlib.Path(__file__).resolve().parent / "snmp-exporter" / "modules.yml")
+    ap.add_argument("--out-dir", type=pathlib.Path, default=default_out)
     args = ap.parse_args()
 
     secret = json.loads(args.secret_file.read_text(encoding="utf-8"))
@@ -165,25 +160,14 @@ def main() -> int:
     prom_cfg = build_prometheus_config(devices, key_by_name)
     snmp_text = yaml.safe_dump(snmp_cfg, sort_keys=False, allow_unicode=True, width=1000)
     prom_text = yaml.safe_dump(prom_cfg, sort_keys=False, allow_unicode=True, width=1000)
-    if args.no_apply:
-        print(f"rendered snmp.yml ({len(snmp_text)} bytes, {len(snmp_cfg['auths'])} auths) and prometheus.yml ({len(prom_text)} bytes, {len(devices)} targets)")
-        return 0
-    secret_obj = {
-        "apiVersion": "v1",
-        "kind": "Secret",
-        "metadata": {"name": "snmp-exporter-config", "namespace": NAMESPACE},
-        "type": "Opaque",
-        "data": {"snmp.yml": base64.b64encode(snmp_text.encode()).decode()},
-    }
-    cm_obj = {
-        "apiVersion": "v1",
-        "kind": "ConfigMap",
-        "metadata": {"name": "prometheus-config", "namespace": NAMESPACE},
-        "data": {"prometheus.yml": prom_text},
-    }
-    kubectl_apply(secret_obj)
-    kubectl_apply(cm_obj)
-    print(f"applied secret/snmp-exporter-config ({len(snmp_cfg['auths'])} auths) and configmap/prometheus-config ({len(devices)} SNMP targets)")
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    (args.out_dir / "snmp.yml").write_text(snmp_text, encoding="utf-8", newline="\n")
+    (args.out_dir / "prometheus.yml").write_text(prom_text, encoding="utf-8", newline="\n")
+    print(
+        f"rendered {args.out_dir / 'snmp.yml'} ({len(snmp_text)} bytes, {len(snmp_cfg['auths'])} auths) "
+        f"and {args.out_dir / 'prometheus.yml'} ({len(prom_text)} bytes, {len(devices)} SNMP targets); "
+        "run tools/provision_secrets.py and helm upgrade to apply"
+    )
     return 0
 
 

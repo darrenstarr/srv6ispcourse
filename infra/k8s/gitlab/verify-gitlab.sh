@@ -9,6 +9,13 @@ fail() { echo "FAIL: $*"; FAIL=1; }
 echo "Date: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
 echo "=== namespace, pod, storage, service"
 sudo kubectl -n gitlab get deploy,pod,pvc,svc -o wide
+HELM_KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+sudo helm --kubeconfig "$HELM_KUBECONFIG" -n gitlab list -q | tr -d '\r' | grep -qx gitlab \
+  && pass "Helm release gitlab deployed in namespace gitlab" || fail "Helm release gitlab missing"
+[ "$(sudo kubectl -n gitlab get deploy gitlab -o jsonpath='{.metadata.labels.app\.kubernetes\.io/managed-by}')" = "Helm" ] \
+  && pass "Deployment gitlab is Helm-managed" || fail "Deployment gitlab is not Helm-managed"
+[ "$(sudo kubectl -n gitlab get pvc gitlab-data -o jsonpath='{.metadata.annotations.helm\.sh/resource-policy}')" = "keep" ] \
+  && pass "PVC gitlab-data has helm.sh/resource-policy=keep" || fail "PVC gitlab-data missing keep annotation"
 [ "$(sudo kubectl -n gitlab get deploy gitlab -o jsonpath='{.spec.template.spec.containers[0].image}')" = "gitlab/gitlab-ce:19.5.3-ce.0" ] \
   && pass "image matches production GitLab CE 19.5.3" || fail "unexpected GitLab image"
 [ "$(sudo kubectl -n gitlab get deploy gitlab -o jsonpath='{.status.readyReplicas}')" = "1" ] \

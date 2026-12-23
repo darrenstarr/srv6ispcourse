@@ -2,8 +2,9 @@
 
 The `srv6ispcourse` lab runs an OpenTelemetry Collector beside the Graylog
 (`logging`) and Prometheus/`snmp_exporter` (`monitoring`) stacks in the k3s
-cluster on `bob` (`cave@10.2.0.3`). Manifests and helper scripts live in
-`infra/k8s/otel/`.
+cluster on `bob` (`cave@10.2.0.3`). The Helm chart and verification script live
+in `infra/k8s/otel/`; shared secret provisioning and chart deployment scripts
+live in `infra/k8s/tools/`.
 
 ## Scope and security model
 
@@ -30,9 +31,14 @@ cluster on `bob` (`cave@10.2.0.3`). Manifests and helper scripts live in
   escalation, RuntimeDefault seccomp; resource requests/limits set; TCP
   probes against the TLS port.
 - **Key custody:** only the public CA certificate is committed in
-  `infra/k8s/graylog/graylog-ca.crt`; private keys stay root-only under
-  `/srv/lab/graylog-pki` and are put into the `otel-tls` Secret by
-  `gen-otel-pki.sh` out of band.
+  `infra/k8s/graylog/graylog-ca.crt`; private keys stay in the root-only lab CA
+  area (`/srv/lab/graylog-pki`) and the local git-ignored secret store
+  (`infra/k8s/.secrets/`, mode 700/600), and are put into the `otel-tls` Secret
+  by `infra/k8s/tools/provision_secrets.py` from the chart's
+  `secret-requirements.yaml`.
+- **Deployment:** Helm release `otel-collector` in namespace `telemetry` from
+  `infra/k8s/otel/`; the migration adopted the existing Deployment, Service
+  and ConfigMap into Helm with no pod restart.
 
 ## Pipelines (current)
 
@@ -46,21 +52,22 @@ cluster on `bob` (`cave@10.2.0.3`). Manifests and helper scripts live in
 
 ## Deploy on bob
 
-Sync `infra/k8s/otel/` to `/home/cave/.clab/otel`, then:
+Sync `infra/k8s/` to `/home/cave/.clab/k8s` on bob, then:
 
 ```bash
-sudo kubectl apply -f /home/cave/.clab/otel/00-namespace.yaml
-bash /home/cave/.clab/otel/gen-otel-pki.sh
-sudo kubectl apply -f /home/cave/.clab/otel/10-otel-collector.yaml
+sudo kubectl apply -f /home/cave/.clab/k8s/namespaces.yaml
+sudo python3 /home/cave/.clab/k8s/tools/provision_secrets.py
+sudo python3 /home/cave/.clab/k8s/tools/deploy_charts.py --only otel
 sudo kubectl -n telemetry rollout status deploy/otel-collector --timeout=120s
-bash /home/cave/.clab/otel/verify-otel.sh
+bash /home/cave/.clab/k8s/otel/verify-otel.sh
 ```
 
-`gen-otel-pki.sh` is idempotent: existing `otel-collector`/`otel-client`
-certificates are reused and the `otel-tls` Secret is re-applied from the
-host-only PKI. Updating the ConfigMap alone does not restart the collector; run
-`sudo kubectl -n telemetry rollout restart deploy/otel-collector` after a
-config change.
+`provision_secrets.py` is idempotent: existing `otel-collector`/`otel-client`
+certificates are imported/reused and the `otel-tls` Secret is only applied when
+it differs from the local store. Updating `files/config.yaml` in the chart
+requires `helm upgrade`; a changed ConfigMap alone does not restart the
+collector, so run `sudo kubectl -n telemetry rollout restart deploy/otel-collector`
+after a config change.
 
 ## Client usage
 
@@ -92,7 +99,7 @@ or a per-client certificate signed by the lab CA.
 
 ## Verification
 
-Run `bash /home/cave/.clab/otel/verify-otel.sh` on bob. It checks the pod and
+Run `bash /home/cave/.clab/k8s/otel/verify-otel.sh` on bob. It checks the pod and
 ClusterIP-only Service, rejects plaintext and client-less TLS, accepts a test
 OTLP trace with the `otel-client` certificate over HTTP and gRPC, verifies TLS
 1.2 ECDHE+AEAD, rejects CBC-SHA1, and confirms the collector debug log shows

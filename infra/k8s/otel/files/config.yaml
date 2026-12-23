@@ -1,0 +1,56 @@
+# The batch processor is deprecated in collector 0.167; signal batching is
+# left to the downstream exporter once a real backend exists.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+        tls:
+          cert_file: /etc/otel/tls/otel-collector.crt
+          key_file: /etc/otel/tls/otel-collector.key
+          client_ca_file: /etc/otel/tls/ca.crt
+          min_version: "1.2"
+          max_version: "1.3"
+          cipher_suites:
+            - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+            - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+      http:
+        endpoint: 0.0.0.0:4318
+        tls:
+          cert_file: /etc/otel/tls/otel-collector.crt
+          key_file: /etc/otel/tls/otel-collector.key
+          client_ca_file: /etc/otel/tls/ca.crt
+          min_version: "1.2"
+          max_version: "1.3"
+          cipher_suites:
+            - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+            - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 400
+exporters:
+  # No Tempo/Loki/Graylog trace store exists in this lab yet; the debug
+  # exporter proves ingestion through structured collector logs and is the
+  # single place to add a real exporter later.
+  debug:
+    verbosity: basic
+service:
+  telemetry:
+    logs:
+      level: info
+    metrics:
+      level: none
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [debug]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [debug]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [debug]

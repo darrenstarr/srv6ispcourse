@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: mongodb
-  namespace: logging
+  namespace: {{ .Release.Namespace }}
   labels:
     app: mongodb
 spec:
@@ -17,7 +17,9 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: mongodb
-  namespace: logging
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: mongodb
 spec:
   serviceName: mongodb
   replicas: 1
@@ -62,7 +64,7 @@ spec:
               mountPath: /tls-dst
       containers:
         - name: mongodb
-          image: mongo:7.0
+          image: "{{ .Values.mongodb.image.repository }}:{{ .Values.mongodb.image.tag }}"
           command:
             - mongod
             - --bind_ip_all
@@ -86,7 +88,7 @@ spec:
             - name: MONGO_GRAYLOG_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: graylog-db-auth
+                  name: {{ .Values.dbAuthSecret }}
                   key: mongodb-password
           ports:
             - name: mongodb
@@ -120,12 +122,7 @@ spec:
             periodSeconds: 20
             timeoutSeconds: 8
           resources:
-            requests:
-              cpu: 100m
-              memory: 256Mi
-            limits:
-              cpu: "1"
-              memory: 1Gi
+            {{- toYaml .Values.mongodb.resources | nindent 12 }}
           volumeMounts:
             - name: data
               mountPath: /data/db
@@ -135,7 +132,7 @@ spec:
       volumes:
         - name: tls-src
           secret:
-            secretName: graylog-internal-tls
+            secretName: {{ .Values.internalTlsSecret }}
             defaultMode: 0440
         - name: tls
           emptyDir: {}
@@ -146,4 +143,4 @@ spec:
         accessModes: ["ReadWriteOnce"]
         resources:
           requests:
-            storage: 5Gi
+            storage: {{ .Values.mongodb.persistence.size }}

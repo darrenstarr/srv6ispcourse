@@ -10,6 +10,10 @@ echo "Date: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
 echo "=== namespace, pod and service"
 sudo kubectl -n telemetry get pods -o wide
 sudo kubectl -n telemetry get svc otel-collector -o wide
+sudo helm --kubeconfig /etc/rancher/k3s/k3s.yaml -n telemetry list -q | tr -d '\r' | grep -qx otel-collector \
+  && pass "Helm release otel-collector deployed in namespace telemetry" || fail "Helm release otel-collector missing"
+[ "$(sudo kubectl -n telemetry get deploy otel-collector -o jsonpath='{.metadata.labels.app\.kubernetes\.io/managed-by}')" = "Helm" ] \
+  && pass "Deployment otel-collector is Helm-managed" || fail "Deployment otel-collector is not Helm-managed"
 sudo kubectl -n telemetry get cm otel-collector-config >/dev/null && pass "ConfigMap otel-collector-config present" || fail "ConfigMap missing"
 sudo kubectl -n telemetry get secret otel-tls >/dev/null && pass "Secret otel-tls present" || fail "Secret missing"
 [ "$(sudo kubectl -n telemetry get deploy otel-collector -o jsonpath='{.spec.template.spec.containers[0].image}')" = "otel/opentelemetry-collector-contrib:0.167.0" ] \

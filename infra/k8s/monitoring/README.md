@@ -1,25 +1,47 @@
-# Monitoring on the bob k3s cluster
+# Monitoring Helm chart (`monitoring` namespace)
 
-Manifests and helpers for the `srv6ispcourse` Prometheus + `snmp_exporter`
-monitoring stack (`monitoring` namespace) on `bob`.
+Helm chart for the srv6ispcourse Prometheus + `snmp_exporter` stack on `bob`.
+Release `monitoring`, namespace `monitoring`.
 
-- `00-namespace.yaml` — `monitoring` namespace.
-- `gen-monitoring-pki.sh` — issues Prometheus and snmp_exporter certificates from
-  the existing lab CA (`/srv/lab/graylog-pki`) and creates the `monitoring-tls`
-  secret (TLS + mTLS; private keys stay host-only).
-- `render_monitoring_config.py` — builds `snmp.yml` (Secret
-  `snmp-exporter-config`, credentials from the host-only
-  `/home/cave/.clab/srv6ispcourse-secrets/snmpv3.json`) and `prometheus.yml`
-  (ConfigMap `prometheus-config`) from the generated device inventory and
-  `snmp-exporter/modules.yml`.
-- `10-snmp-exporter.yaml` — `prom/snmp_exporter:v0.31.0`, HTTPS with mandatory
-  verified client certificates, ClusterIP only.
-- `20-prometheus.yaml` — `prom/prometheus:v3.17.0`, HTTPS UI/API, 15-day local
-  TSDB (10 GiB PVC), scrapes snmp_exporter over mTLS.
-- `snmp-exporter/modules.yml` — `lab_mib` module (system + IF-MIB) extracted
-  from the upstream snmp_exporter v0.31.0 config.
-- `prometheus-tunnel.service` — loopback-only `127.0.0.1:9090` tunnel on bob.
+- `Chart.yaml`, `values.yaml` - chart metadata and tunables (images, resources,
+  retention, PVC size 10Gi).
+- `templates/10-snmp-exporter.yaml` - ConfigMap `snmp-exporter-web-config`,
+  Service and Deployment `snmp-exporter` (mTLS, ClusterIP only).
+- `templates/20-prometheus.yaml` - ConfigMaps `prometheus-web-config` and
+  `prometheus-config`, Service/Deployment `prometheus`, PVC `prometheus-data`
+  (`helm.sh/resource-policy: keep`).
+- `files/snmp-exporter-web-config.yml`, `files/prometheus-web-config.yml` -
+  static TLS server/client-auth settings.
+- `files/prometheus.yml` and `files/snmp.yml` - **generated, git-ignored** by
+  `render_monitoring_config.py` from the device inventory and host-only
+  `/home/cave/.clab/srv6ispcourse-secrets/snmpv3.json`.
+- `secret-requirements.yaml` - declares `monitoring-tls` (lab-CA certs for
+  Prometheus and snmp_exporter) and `snmp-exporter-config` (generated
+  `files/snmp.yml`); provisioned by `../tools/provision_secrets.py`.
+- `render_monitoring_config.py` - renders the two generated files; it no longer
+  calls kubectl.
+- `snmp-exporter/modules.yml` - `lab_mib` module definitions.
+- `prometheus-tunnel.service` - loopback-only `127.0.0.1:9090` tunnel on bob.
 
-Device SNMPv3 configuration is performed from the lab repository by
-`labs/srv6ispcourse/scripts/provision_snmpv3.py` (see `docs/monitoring.md` and
-`docs/verification.md`). Credentials and private keys never enter Git.
+## Deploy
+
+Sync `infra/k8s` to `/home/cave/.clab/k8s` on bob, then:
+
+```bash
+sudo kubectl apply -f namespaces.yaml
+sudo python3 monitoring/render_monitoring_config.py
+sudo python3 tools/provision_secrets.py
+sudo python3 tools/deploy_charts.py --only monitoring
+sudo kubectl -n monitoring rollout status deploy/snmp-exporter --timeout=120s
+sudo kubectl -n monitoring rollout status deploy/prometheus --timeout=120s
+sudo cp monitoring/prometheus-tunnel.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now prometheus-tunnel.service
+```
+
+After changing devices or SNMP credentials, re-run
+`monitoring/render_monitoring_config.py`, `tools/provision_secrets.py`, then
+`sudo kubectl -n monitoring rollout restart deploy/snmp-exporter deploy/prometheus`.
+All Services stay ClusterIP; no plaintext listeners; SNMPv3 credentials and
+private keys never enter Git. See `docs/monitoring.md` for security model,
+queries and verification.

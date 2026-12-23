@@ -42,11 +42,14 @@ The lab YAML bind-mounts `../srv6ispcourse-secrets/id_rsa` and `id_ed25519` into
 jump PC at `/home/cave/.ssh/` read-only. It also bind-mounts the public lab CA
 `/srv/lab/graylog-ca.crt` and the root-only client certificate/key
 `/srv/lab/graylog-pki/client.crt` and `client.key` read-only into
-`/etc/rsyslog.d/` for mTLS syslog forwarding. Those files are created on bob by
-`infra/k8s/graylog/gen-pki.sh` (see `docs/graylog.md`); they are never in Git.
-The Graylog internal-auth secrets are created out of band by
-`infra/k8s/graylog/provision_internal_auth.py` and `gen-pki.sh`; the UI and API
-are HTTPS with the lab CA certificate.
+`/etc/rsyslog.d/` for mTLS syslog forwarding. The lab CA and device/jump-PC
+client certificate are bootstrapped on bob by
+`infra/k8s/tools/bootstrap_lab_ca.sh`; Kubernetes Secrets and lab-CA leaf
+certificates are provisioned from the Helm charts' `secret-requirements.yaml`
+by `infra/k8s/tools/provision_secrets.py` (local git-ignored store under
+`infra/k8s/.secrets/`) and never enter Git. The Graylog internal-auth and
+SNMP/TLS secrets are provisioned the same way; the Graylog UI/API are HTTPS
+with the lab CA certificate. See `docs/graylog.md`.
 
 ## 3. Build local images on bob
 
@@ -153,23 +156,28 @@ on all 68 network devices (host-only credentials; see `docs/monitoring.md`):
 
 ```bash
 # sync labs/srv6ispcourse first (includes scripts/snmp_devices.json and
-# scripts/provision_snmpv3.py), then sync infra/k8s/monitoring to
-# /home/cave/.clab/monitoring on bob
+# scripts/provision_snmpv3.py), then sync infra/k8s to /home/cave/.clab/k8s
 python3 /home/cave/.clab/srv6ispcourse/scripts/provision_snmpv3.py --init
 python3 /home/cave/.clab/srv6ispcourse/scripts/provision_snmpv3.py --workers 5
 
-kubectl apply -f /home/cave/.clab/monitoring/00-namespace.yaml
-bash /home/cave/.clab/monitoring/gen-monitoring-pki.sh
-python3 /home/cave/.clab/monitoring/render_monitoring_config.py
-kubectl apply -f /home/cave/.clab/monitoring/10-snmp-exporter.yaml \
-              -f /home/cave/.clab/monitoring/20-prometheus.yaml
-kubectl -n monitoring rollout status deploy/snmp-exporter --timeout=120s
-kubectl -n monitoring rollout status deploy/prometheus --timeout=120s
+cd /home/cave/.clab/k8s
+sudo kubectl apply -f namespaces.yaml
+sudo python3 monitoring/render_monitoring_config.py
+sudo python3 tools/provision_secrets.py
+sudo python3 tools/deploy_charts.py --only monitoring
+sudo kubectl -n monitoring rollout status deploy/snmp-exporter --timeout=120s
+sudo kubectl -n monitoring rollout status deploy/prometheus --timeout=120s
 
-sudo cp /home/cave/.clab/monitoring/prometheus-tunnel.service /etc/systemd/system/
+sudo cp /home/cave/.clab/k8s/monitoring/prometheus-tunnel.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now prometheus-tunnel.service
 ```
+
+The same pattern deploys all four lab k3s stacks (`graylog`, `monitoring`,
+`otel-collector`, `gitlab`): `tools/deploy_charts.py` with no `--only` runs
+`helm upgrade --install --take-ownership` for every chart. Secrets are declared
+per chart in `secret-requirements.yaml` and applied by
+`tools/provision_secrets.py`; see `infra/k8s/README.md`.
 
 The Prometheus UI is then available via `ssh -L 9090:127.0.0.1:9090
 cave@10.2.0.3` at `https://127.0.0.1:9090/` (lab CA certificate). Full security

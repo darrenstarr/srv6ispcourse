@@ -1,0 +1,12 @@
+[Unit]
+Description=Graylog UI/API tunnel on bob loopback (127.0.0.1:9000)
+After=network-online.target k3s.service
+Wants=k3s.service
+
+[Service]
+ExecStart=/usr/local/bin/kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml -n logging port-forward --address 127.0.0.1 svc/graylog 9000:9000
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

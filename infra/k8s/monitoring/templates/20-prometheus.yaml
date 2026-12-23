@@ -2,25 +2,30 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: prometheus-web-config
-  namespace: monitoring
+  namespace: {{ .Release.Namespace }}
   labels:
     app: prometheus
 data:
   web-config.yml: |
-    tls_server_config:
-      cert_file: /etc/prometheus/tls/prometheus.crt
-      key_file: /etc/prometheus/tls/prometheus.key
-      min_version: TLS12
-      max_version: TLS13
-      cipher_suites:
-        - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
-        - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+{{ .Files.Get "files/prometheus-web-config.yml" | indent 4 }}
+---
+# Rendered from the generated device inventory by render_monitoring_config.py.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: prometheus
+data:
+  prometheus.yml: |
+{{ required "files/prometheus.yml is missing; run render_monitoring_config.py before deploying" (.Files.Get "files/prometheus.yml") | indent 4 }}
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: prometheus
-  namespace: monitoring
+  namespace: {{ .Release.Namespace }}
   labels:
     app: prometheus
 spec:
@@ -35,7 +40,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: prometheus
-  namespace: monitoring
+  namespace: {{ .Release.Namespace }}
   labels:
     app: prometheus
 spec:
@@ -63,14 +68,14 @@ spec:
               mountPath: /prometheus
       containers:
         - name: prometheus
-          image: prom/prometheus:v3.17.0
+          image: "{{ .Values.prometheus.image.repository }}:{{ .Values.prometheus.image.tag }}"
           args:
             - --config.file=/etc/prometheus/prometheus.yml
             - --storage.tsdb.path=/prometheus
-            - --storage.tsdb.retention.time=15d
+            - --storage.tsdb.retention.time={{ .Values.prometheus.retention }}
             - --web.listen-address=:9090
             - --web.config.file=/etc/prometheus/web-config.yml
-            - --web.external-url=https://127.0.0.1:9090/
+            - --web.external-url={{ .Values.prometheus.externalUrl }}
           ports:
             - name: https
               containerPort: 9090
@@ -99,12 +104,7 @@ spec:
             periodSeconds: 20
             failureThreshold: 6
           resources:
-            requests:
-              cpu: 250m
-              memory: 512Mi
-            limits:
-              cpu: "1"
-              memory: 2Gi
+            {{- toYaml .Values.prometheus.resources | nindent 12 }}
           volumeMounts:
             - name: data
               mountPath: /prometheus
@@ -133,7 +133,7 @@ spec:
             name: prometheus-web-config
         - name: tls
           secret:
-            secretName: monitoring-tls
+            secretName: {{ .Values.tlsSecret }}
             defaultMode: 0440
         - name: tmp
           emptyDir: {}
@@ -142,9 +142,14 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: prometheus-data
-  namespace: monitoring
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: prometheus
+  annotations:
+    # Lab metrics data must survive helm uninstall/reinstall.
+    helm.sh/resource-policy: keep
 spec:
   accessModes: ["ReadWriteOnce"]
   resources:
     requests:
-      storage: 10Gi
+      storage: {{ .Values.prometheus.persistence.size }}

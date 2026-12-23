@@ -246,3 +246,32 @@ Stack: `prom/prometheus:v3.17.0` and `prom/snmp_exporter:v0.31.0` in the
   all 68 devices; `verify_network.sh` exited 0 with all six CE-to-CE pings
   100% (`docs/evidence/network-baseline.out`); the earlier management baseline
   `RESULT pass=72 fail=0` remains in `docs/evidence/management-ssh.out`.
+
+## 10. Helm migration and declarative secret provisioning (issue #11)
+
+All four k3s stacks (`graylog`, `monitoring`, `otel-collector`, `gitlab`) are
+now Helm releases installed from local charts under `infra/k8s/` and adopted
+in place with `helm upgrade --install --take-ownership`. Evidence:
+`docs/evidence/helm-migration-verification.out`.
+
+- **Data safety:** ZFS snapshot `vmpool/lab@srv6-k8s-pre-helm-20261223` and
+  export `/srv/lab/backups/k8s-pre-helm-20261223/resources.yaml` were taken
+  before adoption. All eight PVCs kept the same volume names/UUIDs, all pods
+  kept the same names/ages/restart count 0 (no recreate/restart), and chart
+  PVCs carry `helm.sh/resource-policy: keep`.
+- **Rendered diff before adoption:** `kubectl diff` against `helm template`
+  showed only metadata additions (Helm labels/annotations and the PVC keep
+  annotation); no pod template, Service, ConfigMap data or StatefulSet spec
+  changes. `monitoring` `files/snmp.yml` and `files/prometheus.yml` were
+  byte-identical to the live Secret/ConfigMap before adoption.
+- **Secrets:** `tools/provision_secrets.py` imported all nine existing
+  Secrets into the local git-ignored store `infra/k8s/.secrets/` (mode
+  700/600) with no rotation; the first apply reported every Secret unchanged
+  (same resourceVersions) and `--check` passed all 9 Secrets and both host
+  files. Chart `secret-requirements.yaml` files declare CA certs, lab-CA key
+  pairs, random credentials, bcrypt templates, host files and generated config.
+- **No regression:** `verify_charts.sh` checks Helm releases/ownership, PVC
+  keep policy, secret sync, ClusterIP-only Services, loopback tunnels
+  (`127.0.0.1:9000/9090/8443`), and 69 lab containers; `verify-gitlab.sh` and
+  `verify-otel.sh` pass with new Helm release checks; Prometheus still reports
+  68/68 SNMP targets up and Graylog/GitLab health endpoints remain healthy.

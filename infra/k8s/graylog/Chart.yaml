@@ -1,0 +1,6 @@
+apiVersion: v2
+name: graylog
+description: Graylog + OpenSearch + MongoDB development log stack for srv6ispcourse
+type: application
+version: 0.1.0
+appVersion: "6.3.15"
