@@ -1,0 +1,32 @@
+# Values for the `monitoring` release in namespace `monitoring`.
+
+snmpExporter:
+  image:
+    repository: prom/snmp-exporter
+    tag: v0.31.0
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+prometheus:
+  image:
+    repository: prom/prometheus
+    tag: v3.17.0
+  retention: 15d
+  externalUrl: https://127.0.0.1:9090/
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 2Gi
+  persistence:
+    size: 10Gi
+
+tlsSecret: monitoring-tls
+snmpConfigSecret: snmp-exporter-config

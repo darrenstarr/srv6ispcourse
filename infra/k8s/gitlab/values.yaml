@@ -1,0 +1,36 @@
+# Values for the `gitlab` release in namespace `gitlab`.
+
+replicaCount: 1
+
+image:
+  repository: gitlab/gitlab-ce
+  tag: "19.5.3-ce.0"
+  pullPolicy: IfNotPresent
+
+tlsSecret: gitlab-tls
+initialRootSecret: gitlab-initial-root
+
+persistence:
+  config:
+    size: 1Gi
+  data:
+    size: 30Gi
+  logs:
+    size: 2Gi
+
+resources:
+  # First-boot reconfigure/database seeding exceeded 8 GiB and was OOMKilled;
+  # steady state is much smaller. The host has ample RAM.
+  requests:
+    cpu: "2"
+    memory: 4Gi
+  limits:
+    cpu: "8"
+    memory: 24Gi
+
+# First boot runs reconfigure and database migrations; allow 30 minutes.
+progressDeadlineSeconds: 1800
+startupProbeFailureThreshold: 120
+terminationGracePeriodSeconds: 120
+
+configFile: files/gitlab.rb

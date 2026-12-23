@@ -44,7 +44,7 @@ instance.
 | `labs/srv6ispcourse/` | Generated containerlab lab directory incl. `srv6ispcourse.clab.yml.annotations.json` (saved TopoViewer positions for all 69 nodes); synced to `/home/cave/.clab/srv6ispcourse` on `bob` |
 | `labs/srv6ispcourse/xrd-wrapper/` | Wrapper image `srv6ispcourse/xrd-cp:27.1.1.20I` adding `XR_BOOT_DELAY` sleep before XRd init |
 | `labs/srv6ispcourse/jump-pc/` | Debian 12 jump PC Dockerfile/entrypoint/authorized_keys/ssh_config |
-| `infra/k8s/graylog/` | Kubernetes manifests + TLS PKI generator for the Graylog + OpenSearch + MongoDB development log stack (k3s on `bob`, namespace `logging`; syslog-over-TLS `172.20.32.1:6514`) |
+| `infra/k8s/` | Helm charts (`graylog/`, `monitoring/`, `otel/`, `gitlab/`) plus `namespaces.yaml` and shared `tools/` (lab CA bootstrap, chart-driven secret provisioning, deploy/verify scripts) for the k3s stacks on `bob`; local secrets live only in git-ignored `infra/k8s/.secrets/` |
 | `docs/` | Design, topology, addressing, management, deployment, course outline, verification evidence |
 
 **Generated files must not be hand-edited.** Change the generator, re-run the full
@@ -551,3 +551,50 @@ its own issue/project tooling (currently none).
 - Root password lives at `/home/cave/gitlab-root-password` (mode 600);
   workstation access is `ssh -L 8443:127.0.0.1:8443 cave@10.2.0.3` then
   `https://127.0.0.1:8443/` (SSH clone not exposed; use HTTPS).
+
+### 2026-12-23 - Helm charts and declarative secret provisioning (issue #11)
+- Converted all four lab k3s stacks to local Helm charts under `infra/k8s/`:
+  `graylog` (`logging`), `monitoring` (`monitoring`), `otel` release
+  `otel-collector` (`telemetry`) and `gitlab` (`gitlab`), with `values.yaml`
+  for images/resources/storage/probes and static config in `files/`;
+  `namespaces.yaml` creates the four namespaces. Removed the old imperative
+  manifests and per-stack `gen-*-pki.sh` / `gen-gitlab-secrets.sh` scripts.
+- Added `infra/k8s/tools/bootstrap_lab_ca.sh` (preserves existing lab CA and
+  device/jump-PC client cert under `/srv/lab/graylog-pki`),
+  `provision_secrets.py` (reads per-chart `secret-requirements.yaml`, imports
+  existing Kubernetes Secrets/legacy PKI leafs into git-ignored local store
+  `infra/k8s/.secrets/` mode 700/600, generates only missing lab-CA key pairs,
+  random credentials, bcrypt templates, SHA-256 hashes, host files and
+  generated config files, applies Secrets, supports `--check`/`--no-apply`),
+  `deploy_charts.py` (`helm upgrade --install --take-ownership --namespace`,
+  kubeconfig for root) and `verify_charts.sh`; added
+  `test_provision_secrets.sh` exercising every requirement type against an
+  isolated temp root (cert verified against lab CA, bcrypt/template, idempotent
+  second run).
+- Safety before migration: ZFS snapshot
+  `vmpool/lab@srv6-k8s-pre-helm-20261223` and pre-migration resource export
+  `/srv/lab/backups/k8s-pre-helm-20261223/resources.yaml`; rendered chart
+  diffs were metadata-only (Helm labels/annotations + PVC keep annotation);
+  all chart PVCs carry `helm.sh/resource-policy: keep`; monitoring generated
+  `snmp.yml`/`prometheus.yml` were byte-identical to the live Secret/ConfigMap
+  before adoption. Adopted with Helm 3.17.0 (`helm list` shows all four
+  releases revision 1 deployed); every pod kept its name/age/restart count 0
+  and every PVC kept its volume UUID (no data recreation or rotation).
+- Secret migration imported all nine existing Secrets into the local store;
+  first provision run reported all Secrets unchanged (same resourceVersions)
+  and `provision_secrets.py --check` passed all 9 Secrets + both host files
+  (`/home/cave/gitlab-root-password`, `/home/cave/graylog-admin-password`).
+  `provision_internal_auth.py` now only reads `graylog-db-auth` and ensures the
+  MongoDB user; `render_monitoring_config.py` now only writes
+  `monitoring/files/{snmp.yml,prometheus.yml}` (git-ignored) instead of
+  applying Kubernetes objects.
+- Verified (evidence `docs/evidence/helm-migration-verification.out`):
+  `verify_charts.sh` PASS (Helm releases/ownership, PVC keep policy, secret
+  sync, ClusterIP-only Services, loopback-only `127.0.0.1:9000/9090/8443`
+  tunnels, 69 lab containers Up, snapshot/export present); `verify-gitlab.sh`
+  PASS; `verify-otel.sh` PASS; `test_provision_secrets.sh` PASS; Prometheus
+  `count(up{job="snmp"})` = 68 with `sysName` data, Graylog ALIVE with 5,149
+  searchable messages (OSL-CORE1-P1/PC present), GitLab health `GitLab OK`, PVC
+  data intact. Docs updated (`infra/k8s/README.md`, per-chart READMEs,
+  `docs/{graylog,monitoring,opentelemetry,gitlab,deployment,verification}.md`,
+  root README/AGENTS map). No production/legacy platform touched.

@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: graylog
-  namespace: logging
+  namespace: {{ .Release.Namespace }}
   labels:
     app: graylog
 spec:
@@ -22,14 +22,14 @@ apiVersion: v1
 kind: Service
 metadata:
   name: graylog-syslog
-  namespace: logging
+  namespace: {{ .Release.Namespace }}
   labels:
     app: graylog
 spec:
   selector:
     app: graylog
   externalIPs:
-    - 172.20.32.1
+    - {{ .Values.graylog.syslogExternalIp }}
   ports:
     - name: syslog-tls
       protocol: TCP
@@ -40,7 +40,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: graylog
-  namespace: logging
+  namespace: {{ .Release.Namespace }}
   labels:
     app: graylog
 spec:
@@ -67,7 +67,7 @@ spec:
             - name: data
               mountPath: /usr/share/graylog/data/journal
         - name: tls-truststore
-          image: graylog/graylog:6.3.15
+          image: "{{ .Values.graylog.image.repository }}:{{ .Values.graylog.image.tag }}"
           command:
             - sh
             - -c
@@ -86,7 +86,7 @@ spec:
               readOnly: true
       containers:
         - name: graylog
-          image: graylog/graylog:6.3.15
+          image: "{{ .Values.graylog.image.repository }}:{{ .Values.graylog.image.tag }}"
           env:
             - name: GRAYLOG_HTTP_EXTERNAL_URI
               value: "https://127.0.0.1:9000/"
@@ -103,14 +103,14 @@ spec:
             - name: GRAYLOG_OPENSEARCH_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: graylog-db-auth
+                  name: {{ .Values.dbAuthSecret }}
                   key: opensearch-password
             - name: GRAYLOG_ELASTICSEARCH_HOSTS
               value: "https://graylog:$(GRAYLOG_OPENSEARCH_PASSWORD)@opensearch:9200"
             - name: GRAYLOG_MONGO_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: graylog-db-auth
+                  name: {{ .Values.dbAuthSecret }}
                   key: mongodb-password
             - name: GRAYLOG_MONGODB_URI
               value: "mongodb://graylog:$(GRAYLOG_MONGO_PASSWORD)@mongodb:27017/graylog?authSource=graylog&tls=true"
@@ -126,16 +126,16 @@ spec:
                 -Djdk.tls.namedGroups=x25519,secp384r1
                 -Djdk.tls.server.cipherSuites=TLS_AES_256_GCM_SHA384,TLS_CHACHA20_POLY1305_SHA256,TLS_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
             - name: GRAYLOG_ROOT_TIMEZONE
-              value: "Europe/Oslo"
+              value: {{ .Values.graylog.timezone | quote }}
             - name: GRAYLOG_PASSWORD_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: graylog-secrets
+                  name: {{ .Values.secretsSecret }}
                   key: graylog-password-secret
             - name: GRAYLOG_ROOT_PASSWORD_SHA2
               valueFrom:
                 secretKeyRef:
-                  name: graylog-secrets
+                  name: {{ .Values.secretsSecret }}
                   key: graylog-root-password-sha2
           ports:
             - name: https
@@ -160,12 +160,7 @@ spec:
             periodSeconds: 20
             failureThreshold: 6
           resources:
-            requests:
-              cpu: 250m
-              memory: 1Gi
-            limits:
-              cpu: "2"
-              memory: 3Gi
+            {{- toYaml .Values.graylog.resources | nindent 12 }}
           volumeMounts:
             - name: data
               mountPath: /usr/share/graylog/data/journal
@@ -181,7 +176,7 @@ spec:
             claimName: graylog-data
         - name: syslog-tls
           secret:
-            secretName: graylog-syslog-tls
+            secretName: {{ .Values.syslogTlsSecret }}
             defaultMode: 0440
         - name: trust
           emptyDir: {}
@@ -190,9 +185,14 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: graylog-data
-  namespace: logging
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: graylog
+  annotations:
+    # Lab journal data must survive helm uninstall/reinstall.
+    helm.sh/resource-policy: keep
 spec:
   accessModes: ["ReadWriteOnce"]
   resources:
     requests:
-      storage: 5Gi
+      storage: {{ .Values.graylog.persistence.size }}

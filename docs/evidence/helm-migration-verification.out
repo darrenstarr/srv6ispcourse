@@ -1,0 +1,241 @@
+Date: 2026-12-23 04:57:09 UTC
+Host: bob (k3s) - issue #11 Helm migration and declarative secrets
+
+=== verify_charts.sh
+Date: 2026-12-23 04:57:09 UTC
+=== Helm releases
+--- logging/graylog
+NAME   	NAMESPACE	REVISION	UPDATED                                	STATUS  	CHART        	APP VERSION
+graylog	logging  	1       	2026-12-23 05:53:39.560206169 +0100 CET	deployed	graylog-0.1.0	6.3.15     
+PASS: Helm release logging/graylog present
+--- monitoring/monitoring
+NAME      	NAMESPACE 	REVISION	UPDATED                                	STATUS  	CHART           	APP VERSION
+monitoring	monitoring	1       	2026-12-23 05:53:40.767381221 +0100 CET	deployed	monitoring-0.1.0	3.17.0     
+PASS: Helm release monitoring/monitoring present
+--- telemetry/otel-collector
+NAME          	NAMESPACE	REVISION	UPDATED                                	STATUS  	CHART               	APP VERSION
+otel-collector	telemetry	1       	2026-12-23 05:53:33.961899154 +0100 CET	deployed	otel-collector-0.1.0	0.167.0    
+PASS: Helm release telemetry/otel-collector present
+--- gitlab/gitlab
+NAME  	NAMESPACE	REVISION	UPDATED                                	STATUS  	CHART       	APP VERSION
+gitlab	gitlab   	1       	2026-12-23 05:53:41.904102145 +0100 CET	deployed	gitlab-0.1.0	19.5.3-ce.0
+PASS: Helm release gitlab/gitlab present
+=== Helm ownership of chart resources
+PASS: namespace logging has 9 Helm-managed resources
+PASS: all Helm-managed resources in logging belong to release graylog
+PASS: namespace monitoring has 8 Helm-managed resources
+PASS: all Helm-managed resources in monitoring belong to release monitoring
+PASS: namespace telemetry has 3 Helm-managed resources
+PASS: all Helm-managed resources in telemetry belong to release otel-collector
+PASS: namespace gitlab has 6 Helm-managed resources
+PASS: all Helm-managed resources in gitlab belong to release gitlab
+=== chart PVCs retain data across helm uninstall
+PASS: PVC logging/graylog-data has helm.sh/resource-policy=keep
+PASS: PVC monitoring/prometheus-data has helm.sh/resource-policy=keep
+PASS: PVC gitlab/gitlab-config has helm.sh/resource-policy=keep
+PASS: PVC gitlab/gitlab-data has helm.sh/resource-policy=keep
+PASS: PVC gitlab/gitlab-logs has helm.sh/resource-policy=keep
+=== secret requirements (local store + Kubernetes sync)
+Chart gitlab:
+  PASS secret gitlab/gitlab-tls: 3 keys, local store + Kubernetes in sync
+  PASS secret gitlab/gitlab-initial-root: 1 keys, local store + Kubernetes in sync
+Chart graylog:
+  PASS secret logging/graylog-syslog-tls: 3 keys, local store + Kubernetes in sync
+  PASS secret logging/graylog-internal-tls: 8 keys, local store + Kubernetes in sync
+  PASS secret logging/graylog-db-auth: 5 keys, local store + Kubernetes in sync
+  PASS secret logging/graylog-secrets: 2 keys, local store + Kubernetes in sync
+Chart monitoring:
+  PASS secret monitoring/monitoring-tls: 5 keys, local store + Kubernetes in sync
+  PASS secret monitoring/snmp-exporter-config: 1 keys, local store + Kubernetes in sync
+Chart otel:
+  PASS secret telemetry/otel-tls: 5 keys, local store + Kubernetes in sync
+PASS host file /home/cave/gitlab-root-password: present, mode 600
+PASS host file /home/cave/graylog-admin-password: present, mode 600
+RESULT: PASS
+=== workloads and PVCs
+NAMESPACE       NAME                                        READY   STATUS      RESTARTS        AGE     IP           NODE   NOMINATED NODE   READINESS GATES
+gitlab          gitlab-667f5c7bb-z8gjr                      1/1     Running     0               17m     10.42.0.48   bob    <none>           <none>
+logging         graylog-8b564bff8-574zp                     1/1     Running     0               14h     10.42.0.32   bob    <none>           <none>
+logging         mongodb-0                                   1/1     Running     0               14h     10.42.0.29   bob    <none>           <none>
+logging         opensearch-0                                1/1     Running     0               14h     10.42.0.30   bob    <none>           <none>
+monitoring      prometheus-567b9c8668-95w4r                 1/1     Running     0               150m    10.42.0.37   bob    <none>           <none>
+monitoring      snmp-exporter-5b58b847c5-rngrr              1/1     Running     0               150m    10.42.0.36   bob    <none>           <none>
+telemetry       otel-collector-d87967c9-kdcjt               1/1     Running     0               93m     10.42.0.39   bob    <none>           <none>
+NAMESPACE    NAME                STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE    VOLUMEMODE
+gitlab       gitlab-config       Bound    pvc-c814a8a0-35b7-499e-8377-3c1173675f48   1Gi        RWO            local-path     <unset>                 54m    Filesystem
+gitlab       gitlab-data         Bound    pvc-8357a74b-98fd-4c45-81b6-fdfda82d7b4b   30Gi       RWO            local-path     <unset>                 54m    Filesystem
+gitlab       gitlab-logs         Bound    pvc-4ab2953c-f07f-401b-b0d5-6a3259f92dca   2Gi        RWO            local-path     <unset>                 54m    Filesystem
+logging      data-mongodb-0      Bound    pvc-dddb5285-fb25-42b6-9483-2fe487bc57e6   5Gi        RWO            local-path     <unset>                 17h    Filesystem
+logging      data-opensearch-0   Bound    pvc-f53e939f-a447-492c-b9d8-679b6a68d826   20Gi       RWO            local-path     <unset>                 17h    Filesystem
+logging      graylog-data        Bound    pvc-ade7b4d4-4ff6-46e8-9042-eb0afcad4657   5Gi        RWO            local-path     <unset>                 17h    Filesystem
+monitoring   prometheus-data     Bound    pvc-03680c0e-6beb-41bb-83ed-ccb7796d95ec   10Gi       RWO            local-path     <unset>                 154m   Filesystem
+PASS: namespace logging pods Running
+PASS: namespace monitoring pods Running
+PASS: namespace telemetry pods Running
+PASS: namespace gitlab pods Running
+=== Service exposure invariants
+PASS: Service logging/graylog is ClusterIP
+PASS: Service logging/opensearch is ClusterIP
+PASS: Service logging/mongodb is ClusterIP
+PASS: Service monitoring/prometheus is ClusterIP
+PASS: Service monitoring/snmp-exporter is ClusterIP
+PASS: Service telemetry/otel-collector is ClusterIP
+PASS: Service gitlab/gitlab is ClusterIP
+PASS: Syslog Service externalIP is 172.20.32.1 only
+PASS: no NodePort/LoadBalancer in logging
+PASS: no NodePort/LoadBalancer in monitoring
+PASS: no NodePort/LoadBalancer in telemetry
+PASS: no NodePort/LoadBalancer in gitlab
+=== loopback tunnels
+PASS: graylog-tunnel.service active
+PASS: prometheus-tunnel.service active
+PASS: gitlab-tunnel.service active
+listeners: 127.0.0.1:8443 127.0.0.1:9000 127.0.0.1:9090 
+PASS: all tunnel ports bound on 127.0.0.1
+PASS: no non-loopback 9000/9090/8443 listener
+=== lab containers
+PASS: 69 lab containers still running
+PASS: all lab containers Up
+=== ZFS pre-migration snapshot
+PASS: snapshot vmpool/lab@srv6-k8s-pre-helm-20261223 present
+PASS: pre-migration resources export present
+RESULT: PASS
+
+=== verify-gitlab.sh
+Date: 2026-12-23 04:57:21 UTC
+=== namespace, pod, storage, service
+NAME                     READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                         SELECTOR
+deployment.apps/gitlab   1/1     1            1           54m   gitlab       gitlab/gitlab-ce:19.5.3-ce.0   app=gitlab
+
+NAME                         READY   STATUS    RESTARTS   AGE   IP           NODE   NOMINATED NODE   READINESS GATES
+pod/gitlab-667f5c7bb-z8gjr   1/1     Running   0          17m   10.42.0.48   bob    <none>           <none>
+
+NAME                                  STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE   VOLUMEMODE
+persistentvolumeclaim/gitlab-config   Bound    pvc-c814a8a0-35b7-499e-8377-3c1173675f48   1Gi        RWO            local-path     <unset>                 54m   Filesystem
+persistentvolumeclaim/gitlab-data     Bound    pvc-8357a74b-98fd-4c45-81b6-fdfda82d7b4b   30Gi       RWO            local-path     <unset>                 54m   Filesystem
+persistentvolumeclaim/gitlab-logs     Bound    pvc-4ab2953c-f07f-401b-b0d5-6a3259f92dca   2Gi        RWO            local-path     <unset>                 54m   Filesystem
+
+NAME             TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE   SELECTOR
+service/gitlab   ClusterIP   10.43.147.165   <none>        8443/TCP   54m   app=gitlab
+PASS: Helm release gitlab deployed in namespace gitlab
+PASS: Deployment gitlab is Helm-managed
+PASS: PVC gitlab-data has helm.sh/resource-policy=keep
+PASS: image matches production GitLab CE 19.5.3
+PASS: GitLab pod Ready (1/1)
+PASS: PVC gitlab-config Bound
+PASS: PVC gitlab-data Bound
+PASS: PVC gitlab-logs Bound
+PASS: Service gitlab is ClusterIP only
+PASS: no hostNetwork
+PASS: no hostPort
+PASS: Secret gitlab-tls present
+PASS: Secret gitlab-initial-root present
+PASS: host root password file mode 600
+=== GitLab version and edition inside the pod
+version=19.5.3 edition=gitlab-ce
+PASS: GitLab Rails VERSION 19.5.3
+PASS: GitLab CE edition
+PASS: /etc/gitlab/gitlab-secrets.json persisted on PVC
+PASS: external_url is https://127.0.0.1:8443
+=== loopback tunnel
+PASS: gitlab-tunnel.service active
+port 8443 listeners: 127.0.0.1:8443 
+PASS: tunnel bound to 127.0.0.1:8443
+PASS: no non-loopback 8443 listener
+=== HTTPS health and pages through the tunnel (lab CA verified)
+PASS: /-/health -> HTTP 200
+PASS: /-/readiness -> HTTP 200
+PASS: /-/liveness -> HTTP 200
+PASS: /users/sign_in -> HTTP 200
+PASS: /api/v4/version requires authentication (HTTP 401)
+PASS: plain HTTP on 8443 rejected (HTTP 400)
+=== TLS certificate and protocols on 127.0.0.1:8443
+PASS: server certificate verifies against lab CA
+PASS: certificate CN is gitlab.gitlab.svc.cluster.local
+PASS: TLS 1.3 accepted
+PASS: TLS 1.2 ECDHE-RSA-AES256-GCM-SHA384 accepted
+PASS: TLS 1.2 CBC-SHA1 rejected
+PASS: TLS 1.1 rejected
+=== other namespaces and lab unaffected
+PASS: namespace logging pods running
+PASS: namespace monitoring pods running
+PASS: namespace telemetry pods running
+PASS: 69 lab containers still running
+RESULT: PASS
+
+=== verify-otel.sh
+Date: 2026-12-23 04:57:30 UTC
+=== namespace, pod and service
+NAME                            READY   STATUS    RESTARTS   AGE   IP           NODE   NOMINATED NODE   READINESS GATES
+otel-collector-d87967c9-kdcjt   1/1     Running   0          94m   10.42.0.39   bob    <none>           <none>
+NAME             TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)             AGE   SELECTOR
+otel-collector   ClusterIP   10.43.216.221   <none>        4317/TCP,4318/TCP   95m   app=otel-collector
+PASS: Helm release otel-collector deployed in namespace telemetry
+PASS: Deployment otel-collector is Helm-managed
+PASS: ConfigMap otel-collector-config present
+PASS: Secret otel-tls present
+PASS: image pinned to otel/opentelemetry-collector-contrib:0.167.0
+PASS: collector pod Ready
+PASS: Service is ClusterIP only
+PASS: no hostNetwork
+PASS: no hostPort
+service ClusterIP=10.43.216.221 host=otel-collector.telemetry.svc.cluster.local
+=== TLS: OTLP HTTP (4318)
+PASS: plain HTTP gets 400 (no plaintext OTLP)
+PASS: TLS without client certificate is rejected
+PASS: mTLS OTLP/HTTP trace accepted (HTTP 200)
+PASS: TLS 1.2 ECDHE-RSA-AES256-GCM-SHA384 with client cert
+PASS: TLS 1.2 CBC-SHA1 rejected
+=== TLS: OTLP gRPC (4317)
+PASS: gRPC port accepts TLS with client cert (ALPN h2)
+PASS: gRPC port requires a client certificate
+=== debug exporter received the test trace
+PASS: collector logs show debug exporter received 1 span
+2026-12-23T04:56:03.310Z	info	Traces	{"resource": {"service.instance.id": "39e30374-765c-4307-be28-7411ae910384", "service.name": "otelcol-contrib", "service.version": "0.167.0"}, "otelcol.component.id": "debug", "otelcol.component.kind": "exporter", "otelcol.signal": "traces", "resource spans": 1, "spans": 1}
+2026-12-23T04:57:35.198Z	info	Traces	{"resource": {"service.instance.id": "39e30374-765c-4307-be28-7411ae910384", "service.name": "otelcol-contrib", "service.version": "0.167.0"}, "otelcol.component.id": "debug", "otelcol.component.kind": "exporter", "otelcol.signal": "traces", "resource spans": 1, "spans": 1}
+=== deprecation warnings in collector logs
+PASS: no deprecation warnings in collector logs
+=== expected TLS rejection log evidence from the negative checks above
+2026-12-23T04:56:03.218Z	error	http/server.go:3813	http: TLS handshake error from 10.42.0.1:39749: tls: client didn't provide a certificate	{"otelcol.component.id": "otlp", "otelcol.component.kind": "receiver"}
+2026-12-23T04:56:03.386Z	error	http/server.go:3813	http: TLS handshake error from 10.42.0.1:27234: tls: no cipher suite supported by both client and server; client offered: [c013]	{"otelcol.component.id": "otlp", "otelcol.component.kind": "receiver"}
+2026-12-23T04:57:35.077Z	error	http/server.go:3813	http: TLS handshake error from 10.42.0.1:4222: client sent an HTTP request to an HTTPS server	{"otelcol.component.id": "otlp", "otelcol.component.kind": "receiver"}
+2026-12-23T04:57:35.125Z	error	http/server.go:3813	http: TLS handshake error from 10.42.0.1:6659: tls: client didn't provide a certificate	{"otelcol.component.id": "otlp", "otelcol.component.kind": "receiver"}
+2026-12-23T04:57:35.270Z	error	http/server.go:3813	http: TLS handshake error from 10.42.0.1:22355: tls: no cipher suite supported by both client and server; client offered: [c013]	{"otelcol.component.id": "otlp", "otelcol.component.kind": "receiver"}
+RESULT: PASS
+
+=== test_provision_secrets.sh (isolated temp root, no k8s apply)
+Chart chart:
+  host file /tmp/provision-secrets-test.vlvfWy/admin-password: generated (hex, 16 bytes, mode 600)
+  secret testgen/test-gen: new
+    ca.crt: generated from lab CA
+    server.crt: issued new lab-CA certificate for CN=testgen.example
+    client.crt: issued new lab-CA certificate for CN=testgen-client
+    combo.pem: composed
+    password: generated random hex
+    admin-pw: copied from host file /tmp/provision-secrets-test.vlvfWy/admin-password
+    admin-pw-sha: derived SHA-256 of /tmp/provision-secrets-test.vlvfWy/admin-password
+    users.yml: rendered template
+    fixed: set literal
+    sample.txt: loaded from /tmp/provision-secrets-test.vlvfWy/chart/files/sample.txt
+  secret testgen/test-gen: would apply (--no-apply)
+--- first run checks
+PASS: all requirement types generated/rendered; certificate verified against lab CA; mode 600
+PASS: second run is idempotent (no rotation)
+RESULT: PASS
+
+=== data non-regression checks
+prometheus count(up{job="snmp"}): 68
+prometheus sysName{device="OSL-CORE1-P1"}: OSL-CORE1-P1
+graylog lbstatus: ALIVE
+graylog search query='*' total_results: 5149
+graylog search query='source:OSL-CORE1-P1' total_results: 546
+graylog search query='source:OSL-CORE1-PC' total_results: 32
+gitlab health: GitLab OK
+PVC storage usage (unchanged volumes):
+20K	/srv/lab/k3s/storage/pvc-ade7b4d4-4ff6-46e8-9042-eb0afcad4657_logging_graylog-data
+57K	/srv/lab/k3s/storage/pvc-c814a8a0-35b7-499e-8377-3c1173675f48_gitlab_gitlab-config
+7.4M	/srv/lab/k3s/storage/pvc-03680c0e-6beb-41bb-83ed-ccb7796d95ec_monitoring_prometheus-data
+29M	/srv/lab/k3s/storage/pvc-f53e939f-a447-492c-b9d8-679b6a68d826_logging_data-opensearch-0
+31M	/srv/lab/k3s/storage/pvc-dddb5285-fb25-42b6-9483-2fe487bc57e6_logging_data-mongodb-0
+136M	/srv/lab/k3s/storage/pvc-4ab2953c-f07f-401b-b0d5-6a3259f92dca_gitlab_gitlab-logs
+157M	/srv/lab/k3s/storage/pvc-8357a74b-98fd-4c45-81b6-fdfda82d7b4b_gitlab_gitlab-data

@@ -1,26 +1,45 @@
-# GitLab CE on the bob k3s cluster
+# GitLab CE Helm chart (`gitlab` namespace)
 
-Manifests and helpers for the `srv6ispcourse` GitLab CE server (`gitlab`
-namespace) on `bob`. It mirrors the production Meridian GitLab CE version
-(`a-gitlab`, 19.5.3) and follows the lab's encryption-first posture
-(`AGENTS.md` 4.1).
+Helm chart for GitLab CE `19.5.3` on `bob`, matching production Meridian
+`a-gitlab` (CE 19.5.3). Release `gitlab`, namespace `gitlab`.
 
-- `00-namespace.yaml` - `gitlab` namespace.
-- `gen-gitlab-pki.sh` - issues the `gitlab` server certificate from the lab CA
-  (`/srv/lab/graylog-pki`) and creates the `gitlab-tls` Secret.
-- `gen-gitlab-secrets.sh` - creates the host-only
-  `/home/cave/gitlab-root-password` (mode 600) and the `gitlab-initial-root`
-  Secret used as `GITLAB_ROOT_PASSWORD` on first boot.
-- `10-gitlab.yaml` - `gitlab/gitlab-ce:19.5.3-ce.0` Deployment, ClusterIP-only
-  Service on port 8443, PVCs for `/etc/gitlab`, `/var/opt/gitlab` and
-  `/var/log/gitlab`, HTTPS-only nginx config with lab CA certificate and
-  ECDHE+AES-GCM ciphers, `/dev/shm` Memory emptyDir, 24 GiB memory limit for
-  first-boot overhead.
+- `Chart.yaml`, `values.yaml` - chart metadata, image pin
+  `gitlab/gitlab-ce:19.5.3-ce.0`, resources (8 CPU / 24 GiB limit for
+  first-boot reconfigure/seeding), PVC sizes and probe settings.
+- `templates/10-gitlab.yaml` - ConfigMap `gitlab-config`, PVCs `gitlab-config`
+  (1Gi, `/etc/gitlab`), `gitlab-data` (30Gi, `/var/opt/gitlab`), `gitlab-logs`
+  (2Gi, `/var/log/gitlab`) all with `helm.sh/resource-policy: keep`,
+  ClusterIP-only Service `gitlab` (8443) and Deployment `gitlab` with HTTPS-only
+  nginx, `/dev/shm` memory emptyDir and exec probes via the image's curl.
+- `files/gitlab.rb` - declarative omnibus config seeded into `/etc/gitlab` by
+  the init container: `external_url 'https://127.0.0.1:8443'`, TLS 1.2/1.3 with
+  ECDHE+AES-GCM, Europe/Oslo timezone, bundled Prometheus disabled.
+- `secret-requirements.yaml` - declares `gitlab-tls` (`ca.crt`, `gitlab.crt`,
+  `gitlab.key`) and `gitlab-initial-root` (host-only
+  `/home/cave/gitlab-root-password`, mode 600); provisioned by
+  `../tools/provision_secrets.py`. No private keys or passwords in Git.
 - `gitlab-tunnel.service` - loopback-only `127.0.0.1:8443` tunnel on bob.
 - `verify-gitlab.sh` - repeatable verification (version/edition, PVCs,
-  ClusterIP, tunnel, HTTPS health/pages, TLS 1.3/1.2, weak crypto rejection,
-  other namespaces and 69 lab containers unaffected).
+  ClusterIP, Helm release, tunnel, HTTPS health/pages, TLS 1.3/1.2, weak
+  crypto/plain HTTP rejection, other namespaces and 69 lab containers intact).
 
-No private keys or passwords are in Git; no Service is a NodePort,
-LoadBalancer, hostPort or hostNetwork. SSH clone is not exposed; use HTTPS.
-See `docs/gitlab.md` for operations, access and verification evidence.
+## Deploy
+
+Sync `infra/k8s` to `/home/cave/.clab/k8s`, then:
+
+```bash
+sudo kubectl apply -f namespaces.yaml
+sudo python3 tools/provision_secrets.py
+sudo python3 tools/deploy_charts.py --only gitlab
+sudo cp gitlab/gitlab-tunnel.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now gitlab-tunnel.service
+sudo kubectl -n gitlab rollout status deploy/gitlab --timeout=900s
+bash gitlab/verify-gitlab.sh
+```
+
+After a rollout, restart `gitlab-tunnel.service` if the port-forward was
+attached to the previous pod. Root credentials live only on bob at
+`/home/cave/gitlab-root-password` (mode 600; changing it later requires
+`gitlab-rake "gitlab:password:reset[root]"`). SSH clone is not exposed; use
+HTTPS through the tunnel. See `docs/gitlab.md` for access and evidence.

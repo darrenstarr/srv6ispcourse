@@ -1,0 +1,20 @@
+# Values for the `otel-collector` release in namespace `telemetry`.
+
+replicaCount: 1
+
+image:
+  repository: otel/opentelemetry-collector-contrib
+  tag: "0.167.0"
+  pullPolicy: IfNotPresent
+
+tlsSecret: otel-tls
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+configFile: files/config.yaml

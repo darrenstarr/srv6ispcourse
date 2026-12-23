@@ -2,57 +2,18 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: opensearch-config
-  namespace: logging
+  namespace: {{ .Release.Namespace }}
   labels:
     app: opensearch
 data:
   opensearch.yml: |
-    cluster.name: logging
-    network.host: 0.0.0.0
-    discovery.type: single-node
-    plugins.security.disabled: false
-    plugins.security.ssl.transport.pemcert_filepath: certs/opensearch.crt
-    plugins.security.ssl.transport.pemkey_filepath: certs/opensearch.key
-    plugins.security.ssl.transport.pemtrustedcas_filepath: certs/ca.crt
-    plugins.security.ssl.transport.enforce_hostname_verification: true
-    plugins.security.ssl.transport.enabled_protocols:
-      - TLSv1.3
-      - TLSv1.2
-    plugins.security.ssl.transport.enabled_ciphers:
-      - TLS_AES_256_GCM_SHA384
-      - TLS_CHACHA20_POLY1305_SHA256
-      - TLS_AES_128_GCM_SHA256
-      - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
-      - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
-    plugins.security.ssl.http.enabled: true
-    plugins.security.ssl.http.pemcert_filepath: certs/opensearch.crt
-    plugins.security.ssl.http.pemkey_filepath: certs/opensearch.key
-    plugins.security.ssl.http.pemtrustedcas_filepath: certs/ca.crt
-    plugins.security.ssl.http.enabled_protocols:
-      - TLSv1.3
-      - TLSv1.2
-    plugins.security.ssl.http.enabled_ciphers:
-      - TLS_AES_256_GCM_SHA384
-      - TLS_CHACHA20_POLY1305_SHA256
-      - TLS_AES_128_GCM_SHA256
-      - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
-      - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
-    plugins.security.allow_default_init_securityindex: true
-    plugins.security.authcz.admin_dn:
-      - CN=opensearch-admin
-    plugins.security.nodes_dn:
-      - CN=opensearch
-    plugins.security.audit.type: internal_opensearch
-    plugins.security.enable_snapshot_restore_privilege: true
-    plugins.security.check_snapshot_restore_write_privileges: true
-    plugins.security.restapi.roles_enabled: ["all_access", "security_rest_api_access"]
-    plugins.security.system_indices.enabled: true
+{{ .Files.Get .Values.opensearchConfigFile | indent 4 }}
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: opensearch
-  namespace: logging
+  namespace: {{ .Release.Namespace }}
   labels:
     app: opensearch
 spec:
@@ -67,7 +28,9 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: opensearch
-  namespace: logging
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: opensearch
 spec:
   serviceName: opensearch
   replicas: 1
@@ -110,7 +73,7 @@ spec:
               mountPath: /tls-dst
       containers:
         - name: opensearch
-          image: opensearchproject/opensearch:2.19.9
+          image: "{{ .Values.opensearch.image.repository }}:{{ .Values.opensearch.image.tag }}"
           env:
             - name: "discovery.type"
               value: "single-node"
@@ -119,15 +82,10 @@ spec:
             - name: OPENSEARCH_GRAYLOG_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: graylog-db-auth
+                  name: {{ .Values.dbAuthSecret }}
                   key: opensearch-password
             - name: OPENSEARCH_JAVA_OPTS
-              value: >-
-                -Xms1g -Xmx1g
-                -Djdk.tls.server.protocols=TLSv1.3,TLSv1.2
-                -Djdk.tls.client.protocols=TLSv1.3,TLSv1.2
-                -Djdk.tls.namedGroups=x25519,secp384r1
-                -Djdk.tls.server.cipherSuites=TLS_AES_256_GCM_SHA384,TLS_CHACHA20_POLY1305_SHA256,TLS_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+              value: {{ .Values.opensearch.javaOpts | quote }}
             - name: "bootstrap.memory_lock"
               value: "false"
           ports:
@@ -160,12 +118,7 @@ spec:
             timeoutSeconds: 8
             failureThreshold: 6
           resources:
-            requests:
-              cpu: 250m
-              memory: 2Gi
-            limits:
-              cpu: "2"
-              memory: 3Gi
+            {{- toYaml .Values.opensearch.resources | nindent 12 }}
           volumeMounts:
             - name: data
               mountPath: /usr/share/opensearch/data
@@ -190,11 +143,11 @@ spec:
             name: opensearch-config
         - name: security
           secret:
-            secretName: graylog-db-auth
+            secretName: {{ .Values.dbAuthSecret }}
             defaultMode: 0440
         - name: tls-src
           secret:
-            secretName: graylog-internal-tls
+            secretName: {{ .Values.internalTlsSecret }}
             defaultMode: 0440
         - name: tls
           emptyDir: {}
@@ -205,4 +158,4 @@ spec:
         accessModes: ["ReadWriteOnce"]
         resources:
           requests:
-            storage: 20Gi
+            storage: {{ .Values.opensearch.persistence.size }}

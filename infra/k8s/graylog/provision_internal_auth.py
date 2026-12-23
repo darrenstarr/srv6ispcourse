@@ -1,28 +1,21 @@
 #!/usr/bin/env python3
-"""Provision out-of-band credentials for Graylog internal transport (issue #6).
+"""Ensure the MongoDB `graylog` user exists for Graylog internal transport.
 
-Creates the Kubernetes secret `graylog-db-auth` (never committed to Git) with:
-  * random OpenSearch client password for the `graylog` user
-  * random MongoDB password for the `graylog` user
-  * OpenSearch `internal_users.yml` containing the bcrypt hash of that password
-  * OpenSearch `roles_mapping.yml` mapping `graylog` to the `all_access` role
+The `graylog-db-auth` Secret (OpenSearch/MongoDB passwords, bcrypt hash and
+role mapping) is provisioned declaratively by `tools/provision_secrets.py`
+from the graylog chart's `secret-requirements.yaml`; this script only reads
+that existing Secret and creates/verifies the matching MongoDB users (using
+the localhost exception on first start). Safe to re-run.
 
-Then ensures the MongoDB `graylog` user exists in the `graylog` database using
-the localhost exception on first start.  Safe to re-run: existing passwords and
-hashes are preserved, and an existing MongoDB user is left in place.
-
-Run on bob (kubeconfig for k3s, python3 with the `bcrypt` module):
-  python3 provision_internal_auth.py --stage secret   # before applying MongoDB
-  kubectl apply -f 10-mongodb.yaml
-  python3 provision_internal_auth.py --stage mongo    # after MongoDB is running
-  # then apply 20-opensearch.yaml and 30-graylog.yaml
+Run on bob as root (or via sudo) after the MongoDB pod is ready (chart
+deployed from `/home/cave/.clab/k8s`):
+  sudo python3 /home/cave/.clab/k8s/graylog/provision_internal_auth.py
 """
 from __future__ import annotations
 
 import argparse
 import base64
 import json
-import secrets
 import subprocess
 import sys
 
@@ -54,79 +47,19 @@ def get_secret_data(name: str) -> dict[str, str] | None:
 
 
 def ensure_secret() -> dict[str, str]:
-    try:
-        import bcrypt  # type: ignore
-    except ImportError as exc:  # pragma: no cover
-        raise SystemExit("ERROR: python3 bcrypt module is required (python3-bcrypt)") from exc
-
     existing = get_secret_data(SECRET_NAME) or {}
     required = (
         "mongodb-password", "mongodb-admin-password", "opensearch-password",
         "internal_users.yml", "roles_mapping.yml",
     )
-    if all(k in existing for k in required):
-        print(f"secret: {SECRET_NAME} exists (reusing stored credentials)")
-        return existing
-
-    mongo_pw = existing.get("mongodb-password") or secrets.token_hex(24)
-    mongo_admin_pw = existing.get("mongodb-admin-password") or secrets.token_hex(24)
-    os_pw = existing.get("opensearch-password") or secrets.token_hex(24)
-
-    if "internal_users.yml" in existing and "roles_mapping.yml" in existing:
-        internal_users = existing["internal_users.yml"]
-        roles_mapping = existing["roles_mapping.yml"]
-    else:
-        salt = bcrypt.gensalt(rounds=12)
-        hashed = bcrypt.hashpw(os_pw.encode(), salt).decode()
-        if not hashed.startswith("$2y$"):
-            hashed = "$2y$" + hashed[4:]
-        internal_users = f"""---
-_meta:
-  type: "internalusers"
-  config_version: 2
-
-graylog:
-  hash: "{hashed}"
-  reserved: false
-  hidden: false
-  backend_roles: []
-  opendistro_security_roles: []
-  attributes: {{}}
-  description: "Graylog search backend client (created out of band)"
-"""
-        roles_mapping = """---
-_meta:
-  type: "rolesmapping"
-  config_version: 2
-
-all_access:
-  reserved: true
-  hidden: false
-  backend_roles: []
-  hosts: []
-  users:
-    - graylog
-"""
-    data = {
-        "mongodb-password": mongo_pw,
-        "mongodb-admin-password": mongo_admin_pw,
-        "opensearch-password": os_pw,
-        "internal_users.yml": internal_users,
-        "roles_mapping.yml": roles_mapping,
-    }
-    manifest = {
-        "apiVersion": "v1",
-        "kind": "Secret",
-        "metadata": {"name": SECRET_NAME, "namespace": NAMESPACE},
-        "type": "Opaque",
-        "data": {
-            key: base64.b64encode(value.encode()).decode()
-            for key, value in data.items()
-        },
-    }
-    kubectl(["apply", "-f", "-"], input_text=json.dumps(manifest))
-    print(f"secret: {SECRET_NAME} created/updated (OpenSearch + MongoDB credentials)")
-    return data
+    missing = [k for k in required if k not in existing]
+    if missing:
+        raise SystemExit(
+            f"ERROR: Secret {SECRET_NAME} missing keys {missing}; run "
+            "tools/provision_secrets.py from the graylog chart first"
+        )
+    print(f"secret: {SECRET_NAME} present (provisioned declaratively)")
+    return existing
 
 
 def ensure_mongo_user(data: dict[str, str]) -> None:
@@ -226,7 +159,7 @@ def ensure_mongo_user(data: dict[str, str]) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stage", choices=["secret", "mongo", "all"], default="all")
+    ap.add_argument("--stage", choices=["secret", "mongo", "all"], default="mongo")
     args = ap.parse_args()
     try:
         data = ensure_secret()

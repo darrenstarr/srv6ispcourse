@@ -8,3 +8,8 @@ secrets/
 *.pem
 id_rsa
 id_ed25519
+# Local Helm chart secret store (provisioned on bob; never commit)
+infra/k8s/.secrets/
+# Generated monitoring config files (rendered on bob by render_monitoring_config.py)
+infra/k8s/monitoring/files/prometheus.yml
+infra/k8s/monitoring/files/snmp.yml

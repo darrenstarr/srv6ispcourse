@@ -3,8 +3,9 @@
 The development log stack runs on the lab host `bob` (`cave@10.2.0.3`) in
 k3s, beside Docker/containerlab. It collects RFC 5425 syslog-over-TLS messages
 from the `srv6ispcourse` lab and is intended for course demonstrations and
-troubleshooting. Manifests, the PKI generator, the bootstrap script and the
-public lab CA certificate live in `infra/k8s/graylog/`.
+troubleshooting. The Helm chart, secret declarations, bootstrap script and the
+public lab CA certificate live in `infra/k8s/graylog/`; shared secret/PKI
+provisioning and chart deployment scripts live in `infra/k8s/tools/`.
 
 The encryption-first policy in `AGENTS.md` §4.1 applies end to end: no
 plaintext syslog listener exists, TLS 1.3 is preferred with TLS 1.2 as the
@@ -22,7 +23,11 @@ are authenticated services reachable only as ClusterIPs.
 - Namespace: `logging`.
 - Workloads: `graylog` Deployment (Graylog 6.3.15), `opensearch-0`
   StatefulSet (OpenSearch 2.19.9), `mongodb-0` StatefulSet (MongoDB 7.0).
-- Helm/argocd are not used; manifests are applied directly with `kubectl`.
+- Deployment: Helm release `graylog` in namespace `logging`, rendered from the
+  local chart `infra/k8s/graylog/` and upgraded with
+  `helm upgrade --install --take-ownership` (no argocd). The existing
+  `kubectl`-managed resources were adopted into the release without recreating
+  PVCs or pods; `graylog-data` carries `helm.sh/resource-policy: keep`.
 
 | Service | Port | Exposure / purpose |
 | :--- | :--- | :--- |
@@ -48,8 +53,13 @@ password is stored only on bob in `/home/cave/graylog-admin-password` (mode
 
 ## TLS and PKI model
 
-`infra/k8s/graylog/gen-pki.sh` generates the lab PKI on bob and keeps private
-keys only under `/srv/lab/graylog-pki` (root-only, mode 700):
+`infra/k8s/tools/bootstrap_lab_ca.sh` creates (or preserves) the lab CA and the
+device/jump-PC client certificate under `/srv/lab/graylog-pki` (root-only,
+mode 700). `infra/k8s/tools/provision_secrets.py` issues or imports all leaf
+certificates and Kubernetes Secrets from the graylog chart's
+`secret-requirements.yaml`, keeping a local git-ignored copy in
+`infra/k8s/.secrets/` (mode 700/600); existing Secrets and legacy PKI files are
+imported on first run without rotation. The PKI consists of:
 
 - Lab CA: RSA 4096, SHA-384, `CA:TRUE`, path length 0.
 - Server certificate: RSA 4096, SHA-384, subject and DNS SAN
@@ -76,19 +86,22 @@ IOS-XE trustpoint SHA-1 fingerprint. Keys are never committed.
 
 Kubernetes secrets are created out of band:
 
-- `graylog-syslog-tls`: `ca.crt`, `tls.crt`, `tls.key` created/updated by
-  `gen-pki.sh` and mounted into the Graylog pod at `/etc/graylog/tls/` (used for
-  the TLS syslog input and Graylog HTTPS UI).
+- `graylog-syslog-tls`: `ca.crt`, `tls.crt`, `tls.key` provisioned from the
+  chart requirements and mounted into the Graylog pod at `/etc/graylog/tls/`
+  (used for the TLS syslog input and Graylog HTTPS UI).
 - `graylog-internal-tls`: `ca.crt`, `opensearch.crt/key`, `mongodb.crt/key`,
-  `mongodb.pem`, `admin.crt/key` created/updated by `gen-pki.sh` and mounted
-  into OpenSearch/MongoDB via init containers that copy the files with strict
-  ownership/permissions into emptyDir volumes.
-- `graylog-secrets`: Graylog password secret and admin password SHA-2 hash.
-- `graylog-db-auth`: generated out of band by `provision_internal_auth.py`
-  (never committed): random `opensearch-password` and `mongodb-password`
-  (`graylog` users), a `mongodb-admin-password` for the maintenance
-  `graylog-admin` user, plus `internal_users.yml` (bcrypt hash for OpenSearch
-  user `graylog`) and `roles_mapping.yml` (maps `graylog` to `all_access`).
+  `mongodb.pem`, `admin.crt/key` provisioned from the chart requirements and
+  mounted into OpenSearch/MongoDB via init containers that copy the files with
+  strict ownership/permissions into emptyDir volumes.
+- `graylog-secrets`: Graylog password secret (random) and admin password SHA-2
+  hash derived from the host-only `/home/cave/graylog-admin-password`.
+- `graylog-db-auth`: declared in `secret-requirements.yaml` and provisioned by
+  `provision_secrets.py` (never committed): random `opensearch-password`,
+  `mongodb-password` and `mongodb-admin-password`, plus templated
+  `internal_users.yml` (bcrypt hash for OpenSearch user `graylog`) and
+  `roles_mapping.yml` (maps `graylog` to `all_access`). Existing Secrets are
+  preserved on migration; `provision_internal_auth.py` only ensures the MongoDB
+  `graylog` user matches the Secret.
 
 The syslog input has `tls_enable: true` and `tls_client_auth: optional` so
 both server-auth clients (XRd, IOL-L2 switch) and mTLS clients (jump PC using
@@ -129,12 +142,17 @@ host bind is added.
 
 ### Certificate rotation
 
-`gen-pki.sh` is idempotent and leaves an existing `/srv/lab/graylog-pki`
-untouched. To rotate:
+`bootstrap_lab_ca.sh` preserves an existing `/srv/lab/graylog-pki`; the leaf
+certificates and Secrets are declared in `infra/k8s/graylog/secret-requirements.yaml`
+and provisioned by `provision_secrets.py`, which imports existing Kubernetes
+Secrets or legacy `/srv/lab/graylog-pki` leaf files on first run instead of
+rotating. To rotate deliberately:
 
-1. Back up/move `/srv/lab/graylog-pki` aside (root-only) and run
-   `bash gen-pki.sh`; it generates a new CA/server/client/internal set and
-   updates the `graylog-syslog-tls` and `graylog-internal-tls` secrets.
+1. Back up the local store (`infra/k8s/.secrets/` on bob, root-only) and the
+   affected Kubernetes Secret; remove only the specific local secret/pair to be
+   rotated, or remove the legacy `<name>.crt/.key`, then run
+   `sudo python3 /home/cave/.clab/k8s/tools/provision_secrets.py`; new leaf
+   certificates are issued from the lab CA.
 2. Restart all three workloads so they pick up the new certificates/truststore:
    `sudo kubectl -n logging rollout restart deploy/graylog`,
    `sudo kubectl -n logging rollout restart statefulset/opensearch`, and
@@ -142,56 +160,54 @@ untouched. To rotate:
    the rollouts are ready. Note that existing OpenSearch internal users live in
    the `.opendistro_security` index; schema/trust changes to security config can
    be applied with `securityadmin.sh` using the mounted admin certificate.
-3. Re-import the new public CA on devices: replace the tracked
+3. If the lab CA itself changes: back up/move `/srv/lab/graylog-pki` aside and
+   run `bash /home/cave/.clab/k8s/tools/bootstrap_lab_ca.sh`, then provision
+   new leafs (including the device/jump-PC client), replace the tracked
    `infra/k8s/graylog/graylog-ca.crt`, regenerate lab configs (new IOS-XE
    fingerprint), sync and redeploy; on a running lab re-run
-   `provision_syslog_ca.py` on bob after updating `/srv/lab/graylog-ca.crt`.
+   `provision_syslog_ca.py` after updating `/srv/lab/graylog-ca.crt`.
 4. Update the mTLS client certificate/key used by the jump PC.
 
 Never place a private key in the repository or in a ConfigMap.
 
 ## Reproducible setup and Graylog bootstrap
 
-From `infra/k8s/graylog/` on bob (as a user with sudo):
+On bob, from `/home/cave/.clab/k8s` (after syncing `infra/k8s`):
 
 ```bash
-# 1. Namespace and PKI (server/client certs, public CA, k8s secret)
-sudo kubectl apply -f 00-namespace.yaml
-bash gen-pki.sh
+# 1. Namespaces, lab CA bootstrap (fresh host only) and declared Secrets
+sudo kubectl apply -f namespaces.yaml
+sudo bash tools/bootstrap_lab_ca.sh
+sudo python3 tools/provision_secrets.py
+sudo python3 tools/provision_secrets.py --check
 
-# 2. Out-of-band Graylog application/admin secret (admin password stored host-only)
-sudo kubectl -n logging create secret generic graylog-secrets \
-  --from-literal=graylog-password-secret="$(openssl rand -hex 32)" \
-  --from-literal=graylog-root-password-sha2="$(printf '%s' "$GRAYLOG_ADMIN_PASSWORD" | sha256sum | cut -d' ' -f1)"
-
-# 3. Out-of-band DB credentials + OpenSearch user/role config files
-python3 provision_internal_auth.py --stage secret
-
-# 4. MongoDB first (TLS + auth), wait for the pod, then create the Graylog user
-sudo kubectl apply -f 10-mongodb.yaml
+# 2. MongoDB first (TLS + auth), wait for the pod, then create the Graylog user
+sudo python3 tools/deploy_charts.py --only graylog
 sudo kubectl -n logging rollout status statefulset/mongodb --timeout=120s
-python3 provision_internal_auth.py --stage mongo
+sudo python3 graylog/provision_internal_auth.py
 
-# 5. OpenSearch (HTTPS + security plugin) and Graylog (HTTPS + internal TLS)
-sudo kubectl apply -f 20-opensearch.yaml -f 30-graylog.yaml
+# 3. Wait for OpenSearch and Graylog
 sudo kubectl -n logging rollout status statefulset/opensearch --timeout=180s
 sudo kubectl -n logging rollout status deploy/graylog --timeout=180s
 
-# 6. Idempotent Graylog content bootstrap (HTTPS REST API on bob loopback)
-python3 bootstrap_graylog.py --password-file /home/cave/graylog-admin-password   --ca-file /srv/lab/graylog-ca.crt
+# 4. Idempotent Graylog content bootstrap (HTTPS REST API on bob loopback)
+sudo python3 graylog/bootstrap_graylog.py \
+  --password-file /home/cave/graylog-admin-password --ca-file /srv/lab/graylog-ca.crt
 ```
 
-`provision_internal_auth.py` is idempotent: it reuses credentials stored in the
-`graylog-db-auth` secret, preserves the existing OpenSearch user hash, creates
-the MongoDB `graylog-admin` user via the localhost exception on first run, then
-creates/verifies the least-privilege `graylog` user over TLS + SCRAM. It needs
-Python 3 with the `bcrypt` module (`python3-bcrypt` on bob). Never commit the
-generated secret values.
+`provision_secrets.py` reads `graylog/secret-requirements.yaml`, imports
+existing Kubernetes Secrets (or legacy PKI leafs) into the git-ignored local
+store on first run, generates only missing values (random credentials, bcrypt
+hash template, SHA-256 admin hash, lab-CA leaf certificates), and applies the
+Kubernetes Secrets. `provision_internal_auth.py` reads the existing
+`graylog-db-auth` Secret and only makes sure the MongoDB `graylog-admin` user
+(localhost exception on first run) and least-privilege `graylog` user exist
+over TLS + SCRAM; it is idempotent and never generates secrets. Never commit
+the generated secret values.
 
 For an existing deployment upgrading to internal TLS, apply in the same order:
-create the secrets (`gen-pki.sh`, `provision_internal_auth.py --stage
-secret`), apply `10-mongodb.yaml`, run `--stage mongo`, then apply the
-OpenSearch and Graylog manifests.
+provision the secrets with `provision_secrets.py`, deploy the chart, run
+`provision_internal_auth.py` once MongoDB is ready, then bootstrap Graylog.
 
 `bootstrap_graylog.py` ensures, without duplicating existing objects:
 

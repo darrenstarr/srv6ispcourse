@@ -72,9 +72,14 @@ labs/srv6ispcourse/
   scripts/snmp_devices.json    Generated SNMP target inventory (names, management IPs, platform, algorithms)
 scripts/
   deploy_lab.sh                Helper to build images and deploy via clab-api (run on lab host)
-infra/k8s/graylog/
-  *.yaml, gen-pki.sh, bootstrap_graylog.py, graylog-ca.crt, README.md
-                               Graylog + OpenSearch + MongoDB manifests, TLS PKI generator, idempotent REST bootstrap, internal-auth provisioning and public lab CA for the k3s dev cluster on bob (HTTPS UI, TLS syslog 172.20.32.1:6514, TLS+auth OpenSearch/MongoDB)
+infra/k8s/                     Helm charts + shared secret/deploy tooling for the bob k3s stacks
+  namespaces.yaml              Namespaces logging, monitoring, telemetry, gitlab
+  tools/                       bootstrap_lab_ca.sh, provision_secrets.py, deploy_charts.py
+  graylog/                     Chart for Graylog + OpenSearch + MongoDB (logging; HTTPS UI, TLS syslog 172.20.32.1:6514, TLS+auth OpenSearch/MongoDB)
+  monitoring/                  Chart for Prometheus + snmp_exporter (monitoring; HTTPS UI, mTLS scrape path)
+  otel/                        Chart for OpenTelemetry Collector (telemetry; mTLS OTLP 4317/4318)
+  gitlab/                      Chart for GitLab CE 19.5.3 (gitlab; HTTPS-only 8443 via loopback tunnel)
+  README.md                    Chart, secret-requirements and migration documentation
 ```
 
 ## Reproduce the lab from source

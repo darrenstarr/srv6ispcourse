@@ -1,0 +1,6 @@
+apiVersion: v2
+name: gitlab
+description: GitLab CE 19.5.3 (HTTPS-only) for the srv6ispcourse lab
+type: application
+version: 0.1.0
+appVersion: "19.5.3-ce.0"
