@@ -46,6 +46,7 @@ instance.
 | `labs/srv6ispcourse/jump-pc/` | Debian 12 jump PC Dockerfile/entrypoint/authorized_keys/ssh_config |
 | `infra/k8s/` | Helm charts (`graylog/`, `monitoring/`, `otel/`, `gitlab/`) plus `namespaces.yaml` and shared `tools/` (lab CA bootstrap, chart-driven secret provisioning, deploy/verify scripts) for the k3s stacks on `bob`; local secrets live only in git-ignored `infra/k8s/.secrets/` |
 | `docs/` | Design, topology, addressing, management, deployment, course outline, verification evidence |
+| `docs/course/` | Course subject notes (IOS-XR, IPv6, IS-IS, SRv6, BGP L3VPN, overlay/EVPN, command reference) feeding the course outline |
 
 **Generated files must not be hand-edited.** Change the generator, re-run the full
 pipeline, and commit both generator and outputs:
@@ -324,6 +325,27 @@ its own issue/project tooling (currently none).
 ---
 
 ## 8. Progress Log
+
+### 2026-12-23 — Course subject notes (IOS-XR / IPv6 / IS-IS / SRv6 / EVPN)
+- Added `docs/course/` with detailed subject-matter notes to feed the course
+  outline: `README.md` (thesis, lab facts, session "course spine", teaching
+  traps), `01-ios-xr-for-ios-engineers.md` (XR commit/process/config model,
+  XR vs IOS-XE table, XRd lab specifics), `02-ipv6-for-mpls-engineers.md`
+  (link-local, ULA, global internet allocation/filtering, ND/MTU/PMTUD),
+  `03-isis-single-topology.md` (CLNS, NETs, LSP/TLV reading, wide metrics,
+  single-topology IPv6, SRv6 locator TLV, troubleshooting XR vs XE),
+  `04-srv6-explained.md` (vs MPLS/GRE, SID/behavior anatomy, imports/exports,
+  CEF datapath), `05-bgp-l3vpn-over-srv6.md` (VPNv4 walkthrough, RRs,
+  dual-homing, RT/RD/SID, troubleshooting), `06-overlay-independence-and-evpn.md`
+  (IPv4-over-SRv6 proof, VPNv6 sketch, EVPN route types/multihoming/EVPN-over-
+  SRv6 gap list) and `07-lab-command-reference.md` (verified CLI commands,
+  failures/traps, scripts/evidence/telemetry map, lifecycle/provisioning).
+- Grounded in live read-only CLI output collected from OSL-CORE1-P1/P2,
+  OSL-PE1-1/2 and CE-NTNU-1/CE-UIO-1 (IS-IS LSDB/TLV/SPF/ECMP, SRv6 locator/
+  SID/CEF, BGP VPNv4/RR/VRF detail, CE BGP/ping). No lab config or data-plane
+  state changed. Updated `docs/course-outline.md` with a pointer and current
+  node/link count (71/111); root README docs list updated. Committed and
+  pushed to `github.com/darrenstarr/srv6ispcourse`.
 
 ### 2026-12-23 — All 37 IOS-XR devices streaming gNMI → OTLP
 - Generalized `provision_mdt_gnmi_xrd.py` to all 37 XRd devices from

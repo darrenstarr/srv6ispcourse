@@ -1,11 +1,19 @@
 # Course Outline (Draft) — SRv6 ISP Engineering with srv6ispcourse
 
+> **Superseded input:** the subject deep-dives that feed the next version of
+> this outline are in [`docs/course/`](course/README.md): IOS-XR for IOS
+> engineers, IPv6 (link-local, ULA, internet), IS-IS single topology (CLNS,
+> NETs, LSPs, wide metrics, SRv6 locators), SRv6 (vs MPLS/GRE, imports and
+> exports, BGP), BGP VPNv4 over SRv6 (walkthrough, RRs, dual-homing) and
+> overlay independence / EVPN. `docs/course/README.md` §4 has a session-by-
+> session "course spine" table to expand into the final outline.
+
 This baseline lab is the shared starting point for a live instructor-led course.
 Students watch the instructor type; every module starts from the deployed lab
 `/home/cave/.clab/srv6ispcourse` and the generated configs in this repository.
 
 ## Module 0 — Lab orientation and management plane
-- Tour of the topology in the containerlab web UI (69 nodes / 110 links).
+- Tour of the topology in the containerlab web UI (71 nodes / 111 links).
 - Log in from outside: `ssh -J cave@10.2.0.3 cave@172.20.32.250`, then
   `ssh OSL-CORE1-P1` / `ssh CE-NTNU-1` / `ssh OSL-CORE1-SW`.
 - Explain the OSL-CORE1 access switch + Debian jump host, key vs password auth,

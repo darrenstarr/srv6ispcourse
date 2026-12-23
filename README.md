@@ -51,7 +51,8 @@ docs/
   addressing.md                Generated addressing plan incl. intentional conflict policy
   management.md                Generated management access / credentials / node table
   deployment.md                How to build, deploy via clab-api, clean up, troubleshoot
-  course-outline.md            Suggested course modules / exercises from this baseline
+  course-outline.md            Suggested course modules / exercises from this baseline (draft; subject notes in docs/course/)
+  course/                      Course subject notes: IOS-XR, IPv6, IS-IS single topology, SRv6, BGP L3VPN over SRv6, overlay independence/EVPN, lab command reference
   graylog.md                   Graylog/TLS log stack: architecture, PKI, access, bootstrap, verification
   monitoring.md                Prometheus + SNMP exporter: architecture, SNMPv3 security model, deployment, verification
   mdt-gateway.md               IOS-XE c8000v node and meridianciscomdt gNMI->OTLP gateway: security, deploy, verification, image gap
