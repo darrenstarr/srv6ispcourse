@@ -354,4 +354,5 @@ syncs, 0 OTLP errors/dropped; OTel collector logs 37 resource metrics /
 9002 metrics / 9002 data points per 30 s batch; pod ~21-41m CPU, ~28 MiB
 memory. Jump PC gNMI to `OSL-CORE1-XR1` and `OSL-CORE1-P1` is blocked by the
 ACL while jump PC SSH to baseline XRds remains available for lab management.
-Evidence: `docs/evidence/mdt-gateway-all-xrd-verification.out`.
+Evidence: `docs/evidence/mdt-gateway-all-xrd-verification.out`. After the redeploy the baseline stacks were restored: `provision_syslog_ca.py` `SUMMARY total=39 imported=39 skipped=0 failed=0` and `provision_snmpv3.py` `SUMMARY total=68 ok=68 failed=0`; Prometheus SNMP targets 68/68 up.
+
