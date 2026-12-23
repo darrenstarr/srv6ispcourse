@@ -368,7 +368,10 @@ its own issue/project tooling (currently none).
   freed 4.5 GB, DiskPressure cleared immediately and pods rescheduled Ready
   with PVC data intact. Monitor `/dev/md0` before Docker builds.
 - Lab redeployed via clab-api (70 nodes/111 links) and XRd provisioning rerun
-  (syslog CA with `WORKERS=2` to avoid XRd SSH rate limits, SNMPv3).
+  (syslog CA with `WORKERS=2` to avoid XRd SSH rate limits: `SUMMARY total=38
+  imported=36 skipped=2 failed=0`; SNMPv3: `SUMMARY total=68 ok=68 failed=0`).
+  Removed the four stale `ContainerStatusUnknown` evicted pods; final
+  `verify_charts.sh` `RESULT: PASS`, Prometheus SNMP targets `68/68` up.
 
 ### 2026-12-22 — Encryption-first policy; Graylog syslog over TLS
 - Added §4.1 security intent: intent before configuration, strongest available
