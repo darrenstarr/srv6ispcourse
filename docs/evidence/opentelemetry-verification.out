@@ -1,0 +1,36 @@
+Date: 2026-12-23 03:24:01 UTC
+=== namespace, pod and service
+NAME                            READY   STATUS    RESTARTS   AGE   IP           NODE   NOMINATED NODE   READINESS GATES
+otel-collector-d87967c9-kdcjt   1/1     Running   0          31s   10.42.0.39   bob    <none>           <none>
+NAME             TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)             AGE     SELECTOR
+otel-collector   ClusterIP   10.43.216.221   <none>        4317/TCP,4318/TCP   2m27s   app=otel-collector
+PASS: ConfigMap otel-collector-config present
+PASS: Secret otel-tls present
+PASS: image pinned to otel/opentelemetry-collector-contrib:0.167.0
+PASS: collector pod Ready
+PASS: Service is ClusterIP only
+PASS: no hostNetwork
+PASS: no hostPort
+service ClusterIP=10.43.216.221 host=otel-collector.telemetry.svc.cluster.local
+=== TLS: OTLP HTTP (4318)
+PASS: plain HTTP gets 400 (no plaintext OTLP)
+PASS: TLS without client certificate is rejected
+PASS: mTLS OTLP/HTTP trace accepted (HTTP 200)
+PASS: TLS 1.2 ECDHE-RSA-AES256-GCM-SHA384 with client cert
+PASS: TLS 1.2 CBC-SHA1 rejected
+=== TLS: OTLP gRPC (4317)
+PASS: gRPC port accepts TLS with client cert (ALPN h2)
+PASS: gRPC port requires a client certificate
+=== debug exporter received the test trace
+PASS: collector logs show debug exporter received 1 span
+2026-12-23T03:23:47.940Z	info	Traces	{"resource": {"service.instance.id": "39e30374-765c-4307-be28-7411ae910384", "service.name": "otelcol-contrib", "service.version": "0.167.0"}, "otelcol.component.id": "debug", "otelcol.component.kind": "exporter", "otelcol.signal": "traces", "resource spans": 1, "spans": 1}
+2026-12-23T03:24:04.726Z	info	Traces	{"resource": {"service.instance.id": "39e30374-765c-4307-be28-7411ae910384", "service.name": "otelcol-contrib", "service.version": "0.167.0"}, "otelcol.component.id": "debug", "otelcol.component.kind": "exporter", "otelcol.signal": "traces", "resource spans": 1, "spans": 1}
+=== deprecation warnings in collector logs
+PASS: no deprecation warnings in collector logs
+=== expected TLS rejection log evidence from the negative checks above
+2026-12-23T03:23:47.878Z	error	http/server.go:3813	http: TLS handshake error from 10.42.0.1:6323: tls: client didn't provide a certificate	{"otelcol.component.id": "otlp", "otelcol.component.kind": "receiver"}
+2026-12-23T03:23:48.036Z	error	http/server.go:3813	http: TLS handshake error from 10.42.0.1:19378: tls: no cipher suite supported by both client and server; client offered: [c013]	{"otelcol.component.id": "otlp", "otelcol.component.kind": "receiver"}
+2026-12-23T03:24:04.623Z	error	http/server.go:3813	http: TLS handshake error from 10.42.0.1:14589: client sent an HTTP request to an HTTPS server	{"otelcol.component.id": "otlp", "otelcol.component.kind": "receiver"}
+2026-12-23T03:24:04.654Z	error	http/server.go:3813	http: TLS handshake error from 10.42.0.1:52516: tls: client didn't provide a certificate	{"otelcol.component.id": "otlp", "otelcol.component.kind": "receiver"}
+2026-12-23T03:24:04.815Z	error	http/server.go:3813	http: TLS handshake error from 10.42.0.1:41841: tls: no cipher suite supported by both client and server; client offered: [c013]	{"otelcol.component.id": "otlp", "otelcol.component.kind": "receiver"}
+RESULT: PASS

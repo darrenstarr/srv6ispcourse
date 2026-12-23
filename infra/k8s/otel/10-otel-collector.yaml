@@ -1,0 +1,179 @@
+# OpenTelemetry Collector for the bob k3s environment.
+#
+# Security intent (AGENTS.md 4.1):
+#   - OTLP gRPC (4317) and OTLP HTTP (4318) terminate TLS only, using a
+#     certificate issued by the existing lab CA.
+#   - Client certificates are required and verified (mTLS); plaintext OTLP is
+#     not exposed.
+#   - TLS 1.2 is the minimum, TLS 1.3 is preferred; only ECDHE + AEAD suites
+#     are offered. CBC/SHA-1 and TLS 1.0/1.1 are rejected.
+#   - Service is ClusterIP only; there is no NodePort, LoadBalancer or host
+#     port, and no extra plaintext health/metrics listener is exposed.
+#   - Private keys come from the out-of-band `otel-tls` Secret created by
+#     gen-otel-pki.sh and never enter Git.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: otel-collector-config
+  namespace: telemetry
+  labels:
+    app: otel-collector
+data:
+  config.yaml: |
+    # The batch processor is deprecated in collector 0.167; signal batching is
+    # left to the downstream exporter once a real backend exists.
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+            tls:
+              cert_file: /etc/otel/tls/otel-collector.crt
+              key_file: /etc/otel/tls/otel-collector.key
+              client_ca_file: /etc/otel/tls/ca.crt
+              min_version: "1.2"
+              max_version: "1.3"
+              cipher_suites:
+                - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+                - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+          http:
+            endpoint: 0.0.0.0:4318
+            tls:
+              cert_file: /etc/otel/tls/otel-collector.crt
+              key_file: /etc/otel/tls/otel-collector.key
+              client_ca_file: /etc/otel/tls/ca.crt
+              min_version: "1.2"
+              max_version: "1.3"
+              cipher_suites:
+                - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+                - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+    processors:
+      memory_limiter:
+        check_interval: 1s
+        limit_mib: 400
+    exporters:
+      # No Tempo/Loki/Graylog trace store exists in this lab yet; the debug
+      # exporter proves ingestion through structured collector logs and is the
+      # single place to add a real exporter later.
+      debug:
+        verbosity: basic
+    service:
+      telemetry:
+        logs:
+          level: info
+        metrics:
+          level: none
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [memory_limiter]
+          exporters: [debug]
+        metrics:
+          receivers: [otlp]
+          processors: [memory_limiter]
+          exporters: [debug]
+        logs:
+          receivers: [otlp]
+          processors: [memory_limiter]
+          exporters: [debug]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: otel-collector
+  namespace: telemetry
+  labels:
+    app: otel-collector
+spec:
+  selector:
+    app: otel-collector
+  ports:
+    - name: otlp-grpc
+      port: 4317
+      targetPort: otlp-grpc
+    - name: otlp-http
+      port: 4318
+      targetPort: otlp-http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: otel-collector
+  namespace: telemetry
+  labels:
+    app: otel-collector
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: otel-collector
+  template:
+    metadata:
+      labels:
+        app: otel-collector
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: otel-collector
+          image: otel/opentelemetry-collector-contrib:0.167.0
+          imagePullPolicy: IfNotPresent
+          args:
+            - --config=/etc/otelcol/config.yaml
+          ports:
+            - name: otlp-grpc
+              containerPort: 4317
+            - name: otlp-http
+              containerPort: 4318
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          # The receivers are TLS-only, so probes use TCP reachability.
+          readinessProbe:
+            tcpSocket:
+              port: 4317
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 12
+          livenessProbe:
+            tcpSocket:
+              port: 4317
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/otelcol/config.yaml
+              subPath: config.yaml
+              readOnly: true
+            - name: tls
+              mountPath: /etc/otel/tls
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: otel-collector-config
+        - name: tls
+          secret:
+            secretName: otel-tls
+            defaultMode: 0440
+        - name: tmp
+          emptyDir: {}

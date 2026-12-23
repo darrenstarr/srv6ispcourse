@@ -493,3 +493,25 @@ its own issue/project tooling (currently none).
   `C:/Development/MeridianSystem/docs/16-build-status.md` via issue #266 and
   PR #267 (squash merged as `4c92a13` on `main`); no production/legacy
   platform touched.
+
+### 2026-12-23 - OpenTelemetry Collector in k3s (`telemetry` namespace, issue #7)
+- Added `infra/k8s/otel/`: `00-namespace.yaml` (`telemetry`),
+  `gen-otel-pki.sh` (issues `otel-collector` server and `otel-client` client
+  certificates from the lab CA `/srv/lab/graylog-pki` and creates the
+  out-of-band `otel-tls` Secret; private keys stay host-only),
+  `10-otel-collector.yaml` and `verify-otel.sh`.
+- Deployed `otel/opentelemetry-collector-contrib:0.167.0` as Deployment
+  `otel-collector` with OTLP gRPC `4317` and OTLP HTTP `4318` requiring mutual
+  TLS (TLS 1.3 preferred / 1.2 minimum, ECDHE+AES-GCM only), ClusterIP-only
+  Service, non-root read-only container with dropped capabilities, memory
+  limiter and `debug` exporter (no Tempo/Loki backend in the lab yet).
+- Verified (evidence `docs/evidence/opentelemetry-verification.out`): pod
+  Ready, Service ClusterIP only, plaintext HTTP gets 400, TLS without client
+  cert is rejected with `certificate required`, mTLS OTLP/HTTP trace accepted
+  (HTTP 200) and shown by the debug exporter, TLS 1.2 ECDHE-RSA-AES256-GCM-SHA384
+  accepted, CBC-SHA1 rejected, gRPC port requires client cert with ALPN `h2`.
+  No public listener added; the 69-node lab and other k3s namespaces were not
+  modified.
+- Documented deployment, endpoints, client certificate handling and current
+  backend limitation in `docs/opentelemetry.md` and
+  `infra/k8s/otel/README.md`; issue #7 tracks the work.
