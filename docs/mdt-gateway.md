@@ -203,3 +203,4 @@ Verified 2026-12-23:
 
 Not yet verified: live IOS-XE gNMI (still blocked by images) and the
 "single IOS-XE switch" target (IOL-L2 has no gNMI; no cat9kv/c9300 image).
+

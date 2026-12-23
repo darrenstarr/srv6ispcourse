@@ -192,3 +192,10 @@ gRPC user: gnmi-client present
 gRPC server: already configured
 ACL: GNMI-MGMT-IN already applied
 
+=== mdt-gateway live stats at ~6 min
+{"time":"2026-12-23T11:05:42.843535906Z","level":"INFO","msg":"stats","counters":{"gnmi_counters":0,"gnmi_errors":0,"gnmi_notifications":132,"gnmi_points":996,"gnmi_skipped":0,"gnmi_strings":828,"gnmi_syncs":1,"otlp_batches":15,"otlp_dropped":0,"otlp_errors":0,"otlp_points":996}}
+=== mdt-gateway pod
+NAME                           READY   STATUS    RESTARTS   AGE
+mdt-gateway-6966954746-9x459   1/1     Running   0          6m58s
+=== otel-collector latest batch
+2026-12-23T11:06:14.844Z	info	Metrics	{"resource": {"service.instance.id": "ea78f842-2c97-4dec-913c-d5c84c5b6334", "service.name": "otelcol-contrib", "service.version": "0.167.0"}, "otelcol.component.id": "debug", "otelcol.component.kind": "exporter", "otelcol.signal": "metrics", "resource metrics": 1, "metrics": 83, "data points": 83}
