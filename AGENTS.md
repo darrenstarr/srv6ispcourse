@@ -515,3 +515,39 @@ its own issue/project tooling (currently none).
 - Documented deployment, endpoints, client certificate handling and current
   backend limitation in `docs/opentelemetry.md` and
   `infra/k8s/otel/README.md`; issue #7 tracks the work.
+
+### 2026-12-23 - GitLab CE 19.5.3 in k3s (`gitlab` namespace, issue #9)
+- Added `infra/k8s/gitlab/`: `00-namespace.yaml` (`gitlab`),
+  `gen-gitlab-pki.sh` (issues `gitlab` server certificate from the lab CA and
+  creates out-of-band `gitlab-tls` Secret; private key stays host-only),
+  `gen-gitlab-secrets.sh` (creates host-only `/home/cave/gitlab-root-password`
+  mode 600 and `gitlab-initial-root` Secret), `10-gitlab.yaml`,
+  `gitlab-tunnel.service` and `verify-gitlab.sh`.
+- Deployed `gitlab/gitlab-ce:19.5.3-ce.0` matching production Meridian
+  `a-gitlab` (confirmed GitLab CE 19.5.3) in namespace `gitlab`: HTTPS-only
+  `external_url 'https://127.0.0.1:8443'` with lab-CA certificate, TLS 1.3
+  preferred / TLS 1.2 ECDHE+AES-GCM only, ClusterIP-only Service, loopback-only
+  `gitlab-tunnel.service` (`127.0.0.1:8443`), PVCs for `/etc/gitlab` (1 GiB),
+  `/var/opt/gitlab` (30 GiB) and `/var/log/gitlab` (2 GiB), 2 CPU / 4 GiB
+  requests and 8 CPU / 24 GiB limits, 1 GiB memory `/dev/shm`; bundled
+  Prometheus/Alertmanager disabled (no cluster RBAC needed; lab has its own
+  monitoring stack).
+- Bring-up findings: first-boot reconfigure/database seeding OOMKilled at 8 GiB
+  memory (raised to 24 GiB); default 64 MiB `/dev/shm` filled with
+  `prometheus-client-mmap` metric files and spammed logs (mounted 1 GiB tmpfs);
+  pod-IP HTTPS probes hit nginx default server 404, so probes exec the image's
+  `curl` against `127.0.0.1:8443`; after a rollout the port-forward tunnel must
+  be restarted if it was attached to the old pod.
+- Verified (evidence `docs/evidence/gitlab-verification.out`): pod Ready 1/1,
+  all three PVCs Bound, Service ClusterIP only, no hostNetwork/hostPort;
+  version/edition 19.5.3 CE; `gitlab-secrets.json` persisted; tunnel bound only
+  to `127.0.0.1:8443`; `/-/health`, `/-/readiness`, `/-/liveness` and
+  `/users/sign_in` HTTP 200 through the tunnel with lab CA verification;
+  `/api/v4/version` 401 unauthenticated; plain HTTP rejected (400); TLS 1.3
+  and TLS 1.2 ECDHE-RSA-AES256-GCM-SHA384 accepted; CBC-SHA1 and TLS 1.1
+  rejected; `logging`, `monitoring`, `telemetry` pods and all 69 lab
+  containers still running. Documented in `docs/gitlab.md` and
+  `infra/k8s/gitlab/README.md`; root credentials live only on bob (never Git).
+- Root password lives at `/home/cave/gitlab-root-password` (mode 600);
+  workstation access is `ssh -L 8443:127.0.0.1:8443 cave@10.2.0.3` then
+  `https://127.0.0.1:8443/` (SSH clone not exposed; use HTTPS).

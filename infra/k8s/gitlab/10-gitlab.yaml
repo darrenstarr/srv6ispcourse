@@ -1,0 +1,230 @@
+# GitLab CE 19.5.3 in the bob k3s environment, matching the production
+# Meridian GitLab CE version (a-gitlab, 19.5.3) with the lab's encryption-first
+# posture (AGENTS.md 4.1):
+#
+#   * HTTPS-only UI/API on port 8443 with a certificate signed by the lab CA;
+#     TLS 1.3 preferred, TLS 1.2 minimum, ECDHE+AES-GCM only;
+#   * Service `gitlab` is ClusterIP only; operator access is the loopback
+#     `gitlab-tunnel.service` on bob (127.0.0.1:8443) through an SSH tunnel;
+#   * no NodePort, LoadBalancer, hostPort or hostNetwork;
+#   * bundled PostgreSQL/Redis/Gitaly/Puma/Sidekiq run inside the container on
+#     local/unix sockets; no internal database or Redis Service is exposed;
+#   * private keys come from the out-of-band `gitlab-tls` Secret and the
+#     initial root password from `gitlab-initial-root`, both created on bob by
+#     gen-gitlab-pki.sh / gen-gitlab-secrets.sh and never committed;
+#   * persistent state lives on local-path PVCs under /srv/lab/k3s/storage:
+#     `/etc/gitlab` holds gitlab.rb and gitlab-secrets.json, `/var/opt/gitlab`
+#     holds repositories/database/backups, `/var/log/gitlab` holds logs.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gitlab-config
+  namespace: gitlab
+  labels:
+    app: gitlab
+data:
+  gitlab.rb: |
+    external_url 'https://127.0.0.1:8443'
+
+    # HTTPS only; the image's nginx terminates TLS with the lab CA cert.
+    nginx['listen_port'] = 8443
+    nginx['listen_https'] = true
+    nginx['redirect_http_to_https'] = false
+    nginx['ssl_certificate'] = '/etc/gitlab-ssl/gitlab.crt'
+    nginx['ssl_certificate_key'] = '/etc/gitlab-ssl/gitlab.key'
+    nginx['ssl_protocols'] = 'TLSv1.2 TLSv1.3'
+    nginx['ssl_ciphers'] = 'ECDHE-RSA-AES256-GCM-SHA384:ECDHE-RSA-AES128-GCM-SHA256'
+
+    # Keep the GitLab time zone aligned with the lab.
+    gitlab_rails['time_zone'] = 'Europe/Oslo'
+
+    # The lab already has a dedicated Prometheus/SNMP stack; the bundled
+    # GitLab Prometheus/Alertmanager cannot watch cluster nodes without an
+    # extra ClusterRole and only adds local listeners/errors.
+    prometheus_monitoring['enable'] = false
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gitlab-config
+  namespace: gitlab
+  labels:
+    app: gitlab
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gitlab-data
+  namespace: gitlab
+  labels:
+    app: gitlab
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 30Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gitlab-logs
+  namespace: gitlab
+  labels:
+    app: gitlab
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gitlab
+  namespace: gitlab
+  labels:
+    app: gitlab
+spec:
+  selector:
+    app: gitlab
+  ports:
+    - name: https
+      port: 8443
+      targetPort: https
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gitlab
+  namespace: gitlab
+  labels:
+    app: gitlab
+spec:
+  replicas: 1
+  # First boot runs reconfigure and database migrations; allow 30 minutes.
+  progressDeadlineSeconds: 1800
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: gitlab
+  template:
+    metadata:
+      labels:
+        app: gitlab
+    spec:
+      terminationGracePeriodSeconds: 120
+      # Copy the declarative gitlab.rb into the persistent /etc/gitlab volume
+      # on every start; gitlab-secrets.json (created by GitLab) stays alongside
+      # it in the same PVC.
+      initContainers:
+        - name: seed-config
+          image: busybox:1.36
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - install -m 600 -o 0 -g 0 /config/gitlab.rb /etc/gitlab/gitlab.rb
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: etc-gitlab
+              mountPath: /etc/gitlab
+      containers:
+        - name: gitlab
+          image: gitlab/gitlab-ce:19.5.3-ce.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: GITLAB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: gitlab-initial-root
+                  key: password
+          ports:
+            - name: https
+              containerPort: 8443
+          # First boot of the omnibus image runs reconfigure and database
+          # migrations; allow up to 15 minutes before the startup probe fails.
+          # Probes use the image's curl against 127.0.0.1 so SNI/Host match
+          # external_url; a pod-IP HTTPS probe hits nginx's default server (404).
+          startupProbe:
+            exec:
+              command:
+                - /opt/gitlab/embedded/bin/curl
+                - -sfk
+                - --max-time
+                - "5"
+                - https://127.0.0.1:8443/-/health
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 120
+          readinessProbe:
+            exec:
+              command:
+                - /opt/gitlab/embedded/bin/curl
+                - -sfk
+                - --max-time
+                - "5"
+                - https://127.0.0.1:8443/-/readiness
+            periodSeconds: 15
+            failureThreshold: 4
+          livenessProbe:
+            exec:
+              command:
+                - /opt/gitlab/embedded/bin/curl
+                - -sfk
+                - --max-time
+                - "5"
+                - https://127.0.0.1:8443/-/liveness
+            periodSeconds: 30
+            failureThreshold: 6
+          resources:
+            # First-boot reconfigure/database seeding exceeded 8 GiB and was
+            # OOMKilled; steady state is much smaller. The host has ample RAM.
+            requests:
+              cpu: "2"
+              memory: 4Gi
+            limits:
+              cpu: "8"
+              memory: 24Gi
+          volumeMounts:
+            - name: etc-gitlab
+              mountPath: /etc/gitlab
+            - name: gitlab-data
+              mountPath: /var/opt/gitlab
+            - name: gitlab-logs
+              mountPath: /var/log/gitlab
+            - name: tls
+              mountPath: /etc/gitlab-ssl
+              readOnly: true
+            # Prometheus-client-mmap in Rails/Sidekiq writes metric files to
+            # /dev/shm; the 64 MiB container default fills and spams errors.
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: config
+          configMap:
+            name: gitlab-config
+        - name: etc-gitlab
+          persistentVolumeClaim:
+            claimName: gitlab-config
+        - name: gitlab-data
+          persistentVolumeClaim:
+            claimName: gitlab-data
+        - name: gitlab-logs
+          persistentVolumeClaim:
+            claimName: gitlab-logs
+        - name: tls
+          secret:
+            secretName: gitlab-tls
+            defaultMode: 0440
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
