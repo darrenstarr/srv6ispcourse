@@ -47,6 +47,7 @@ but not necessarily part of the verification transcript.
 | `ping ipv6 fe80::19%GigabitEthernet0/0/0/0 repeat 1` | **Fails on XRd-CP 27.1.1.20I** (`unknown getaddrinfo() error` / host not known); use IS-IS/NDP shows for link-local |
 | `show processes` | XR process/daemon overview (general). Container process list on bob was verified via `docker exec ... ps` showing `netio`, `ipv4_arm`, `ipv6_arm`, `ipv4_acl_mgr`, `ipv6_acl_daemon`, `fib_mgr`, `xlncd`, `bgp_policy_reg_agent`, `isis_policy_reg_agent`, etc. |
 | `show logging` with XR `include ISIS` filter (general) | Log messages; XR supports the `include` filter after a show command, not Unix pipes like `head`/`tail` |
+| `show lldp neighbors` | LLDP neighbours on every data interface (device ID, local interface, hold-time, capability, port ID); enabled globally with `lldp` (`show running-config lldp`) |
 
 ### 2.2 IS-IS
 
@@ -114,6 +115,8 @@ but not necessarily part of the verification transcript.
 | `show ip bgp <prefix>` (general) | Inspect AS path/next hop/local-pref for a prefix (useful for AS-loop exercise) |
 | `show ip interface brief` / `show ip route` / `show running-config` (general) | Standard IOS-XE/IOL commands |
 | `show version` | IOL 17.15.1 / c8000v 17.10.01a (see `docs/mdt-gateway.md` for XE details) |
+| `show lldp` / `show lldp neighbors` | Global LLDP status (`Status: ACTIVE`, 30 s/120 s timers) and neighbours on CEs, switch and XE1; enabled with `lldp run` in config |
+| `lldpcli show neighbors` / `lldpcli show neighbors ports eth1` | On the Debian jump PC (or `sudo docker exec clab-srv6ispcourse-OSL-CORE1-PC /usr/sbin/lldpcli ...` from bob): LLDP neighbours incl. switch on `eth1` and management peers on `eth0` |
 
 **CE/IOL quirks:** IOL SSH sessions close if stdin hits EOF right after a
 command — keep stdin open (`{ sleep 10; } | ssh ...`) in scripts. IOL L3 CE

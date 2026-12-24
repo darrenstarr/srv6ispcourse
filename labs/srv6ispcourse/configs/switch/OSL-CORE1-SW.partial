@@ -6,6 +6,9 @@ ip ssh pubkey-chain
  username cave
   key-hash ssh-rsa 441AEA5EF8C5C0788166D39205F38EB6
  exit
+!
+lldp run
+!
 crypto pki trustpoint GRAYLOG_CA
  enrollment terminal
  revocation-check none

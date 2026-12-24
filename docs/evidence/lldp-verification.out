@@ -1,0 +1,391 @@
+LLDP verification evidence - srv6ispcourse (2026-12-24 UTC)
+Lab: 71 nodes (37 XRd, 31 IOL CEs, IOL-L2 switch, c8000v XE1, Debian jump PC)
+LLDP: XRd global lldp; IOS-XE/IOL lldp run; Linux lldpd; CDP not used.
+
+=== ALL-NODE SUMMARY (scripts/verify_lldp.py, read-only) ===
+CE-GJOVIK-1      172.20.32.115   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, CE-NTNU-2.lab@Et0/0, +31 more]
+CE-GJOVIK-2      172.20.32.116   iol-ce     enabled neighbors=35 [CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, CE-NTNU-2.lab@Et0/0, OSL-CORE1-XE1.examplEt0/0@120, +31 more]
+CE-HYDRO-AUR     172.20.32.129   iol-ce     enabled neighbors=34 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-NTNU-2.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, +30 more]
+CE-HYDRO-KVI     172.20.32.127   iol-ce     enabled neighbors=34 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-NTNU-2.lab@Et0/0, OSL-CORE1-XE1.examplEt0/0@120, +30 more]
+CE-HYDRO-SIM     172.20.32.130   iol-ce     enabled neighbors=34 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-NTNU-2.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, +30 more]
+CE-HYDRO-SVA     172.20.32.131   iol-ce     enabled neighbors=34 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-NTNU-2.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, +30 more]
+CE-HYDRO-TON     172.20.32.128   iol-ce     enabled neighbors=34 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, CE-NTNU-2.lab@Et0/0, +30 more]
+CE-NGRID-ALT1    172.20.32.126   iol-ce     enabled neighbors=34 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, CE-NTNU-2.lab@Et0/0, +30 more]
+CE-NGRID-BGO1    172.20.32.123   iol-ce     enabled neighbors=34 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, CE-NTNU-2.lab@Et0/0, +30 more]
+CE-NGRID-OSL1    172.20.32.119   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, OSL-CORE2-P1.srv6ispEt0/2@120, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, +31 more]
+CE-NGRID-OSL2    172.20.32.120   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, OSL-CORE2-P2.srv6ispEt0/2@120, CE-HYDRO-KVI.lab@Et0/0, +31 more]
+CE-NGRID-SUN1    172.20.32.125   iol-ce     enabled neighbors=34 [CE-GJOVIK-2.lab@Et0/0, AES-PE1-1.srv6ispcouEt0/1@120, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, +30 more]
+CE-NGRID-SVG1    172.20.32.124   iol-ce     enabled neighbors=34 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, SVG-CORE1-P1.srv6ispEt0/1@120, CE-HYDRO-KVI.lab@Et0/0, +30 more]
+CE-NGRID-TRD1    172.20.32.121   iol-ce     enabled neighbors=35 [TRD-CORE1-P2.srv6ispEt0/2@120, CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, +31 more]
+CE-NGRID-TRD2    172.20.32.122   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, CE-NTNU-2.lab@Et0/0, +31 more]
+CE-NMBU-1        172.20.32.113   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, CE-NTNU-2.lab@Et0/0, +31 more]
+CE-NMBU-2        172.20.32.114   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, CE-NTNU-2.lab@Et0/0, +31 more]
+CE-NTNU-1        172.20.32.101   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, TRD-CORE1-P1.srv6ispEt0/1@120, CE-NTNU-2.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, +31 more]
+CE-NTNU-2        172.20.32.102   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, CE-STOLAV-1.lab@Et0/0, +31 more]
+CE-STOLAV-1      172.20.32.103   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, TRD-CORE1-P1.srv6ispEt0/1@120, CE-NTNU-2.lab@Et0/0, +31 more]
+CE-STOLAV-2      172.20.32.104   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, TRD-CORE1-P1.srv6ispEt0/2@120, CE-NTNU-1.lab@Et0/0, CE-NTNU-2.lab@Et0/0, +31 more]
+CE-UIA-1         172.20.32.111   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, CE-NTNU-2.lab@Et0/0, +31 more]
+CE-UIA-2         172.20.32.112   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, CE-NTNU-2.lab@Et0/0, +31 more]
+CE-UIB-1         172.20.32.107   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, CE-NTNU-2.lab@Et0/0, +31 more]
+CE-UIB-2         172.20.32.108   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, CE-NTNU-2.lab@Et0/0, +31 more]
+CE-UIO-1         172.20.32.105   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, CE-NTNU-2.lab@Et0/0, +31 more]
+CE-UIO-2         172.20.32.106   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, CE-NTNU-2.lab@Et0/0, +31 more]
+CE-UIS-1         172.20.32.109   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, SVG-CORE1-P1.srv6ispEt0/1@120, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, +31 more]
+CE-UIS-2         172.20.32.110   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, CE-NTNU-2.lab@Et0/0, +31 more]
+CE-UIT-1         172.20.32.117   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, CE-NTNU-2.lab@Et0/0, +31 more]
+CE-UIT-2         172.20.32.118   iol-ce     enabled neighbors=35 [CE-GJOVIK-2.lab@Et0/0, BOO-PE1-2.srv6ispcouEt0/2@120, CE-NTNU-1.lab@Et0/0, CE-HYDRO-KVI.lab@Et0/0, +31 more]
+OSL-CORE1-SW     172.20.32.251   iol-switch enabled neighbors=35 [OSL-CORE1-PC@Et0/1, OSL-CORE1-XE1.examplEt0/2@120, CE-GJOVIK-2.lab@Et0/0, CE-NTNU-1.lab@Et0/0, +31 more]
+OSL-CORE1-XE1    172.20.32.60    ios-xe     enabled neighbors=34 [CE-GJOVIK-2.lab@Gi1, CE-NTNU-1.lab@Gi1, CE-NTNU-2.lab@Gi1, CE-HYDRO-KVI.lab@Gi1, +30 more]
+AES-PE1-1        172.20.32.43    xr         enabled neighbors=4 [BGO-PE1-2.srv6ispcou@GigabitEthernet0/0/0/0, TRD-CORE1-P2.srv6isp@GigabitEthernet0/0/0/1, AES-PE1-2.srv6ispcou@GigabitEthernet0/0/0/2, CE-NGRID-SUN1.lab@GigabitEthernet0/0/0/3]
+AES-PE1-2        172.20.32.44    xr         enabled neighbors=3 [BGO-CORE1-P2.srv6isp@GigabitEthernet0/0/0/0, NAM-PE1-1.srv6ispcou@GigabitEthernet0/0/0/1, AES-PE1-1.srv6ispcou@GigabitEthernet0/0/0/2]
+BGO-CORE1-P1     172.20.32.19    xr         enabled neighbors=5 [BGO-PE1-1.srv6ispcou@GigabitEthernet0/0/0/0, RJU-PE1-2.srv6ispcou@GigabitEthernet0/0/0/1, BGO-CORE1-P2.srv6isp@GigabitEthernet0/0/0/2, CE-HYDRO-AUR.lab@GigabitEthernet0/0/0/3, +1 more]
+BGO-CORE1-P2     172.20.32.20    xr         enabled neighbors=4 [AES-PE1-2.srv6ispcou@GigabitEthernet0/0/0/0, SVG-CORE1-P1.srv6isp@GigabitEthernet0/0/0/1, BGO-CORE1-P1.srv6isp@GigabitEthernet0/0/0/2, CE-UIB-2.lab@GigabitEthernet0/0/0/3]
+BGO-PE1-1        172.20.32.41    xr         enabled neighbors=5 [BGO-CORE1-P1.srv6isp@GigabitEthernet0/0/0/0, RJU-PE1-1.srv6ispcou@GigabitEthernet0/0/0/1, BGO-PE1-2.srv6ispcou@GigabitEthernet0/0/0/2, CE-NGRID-BGO1.lab@GigabitEthernet0/0/0/3, +1 more]
+BGO-PE1-2        172.20.32.42    xr         enabled neighbors=4 [AES-PE1-1.srv6ispcou@GigabitEthernet0/0/0/0, SVG-CORE1-P2.srv6isp@GigabitEthernet0/0/0/1, BGO-PE1-1.srv6ispcou@GigabitEthernet0/0/0/2, CE-UIB-2.lab@GigabitEthernet0/0/0/3]
+BOO-PE1-1        172.20.32.51    xr         enabled neighbors=4 [GLO-PE1-2.srv6ispcou@GigabitEthernet0/0/0/0, NAM-PE1-2.srv6ispcou@GigabitEthernet0/0/0/1, BOO-PE1-2.srv6ispcou@GigabitEthernet0/0/0/2, CE-UIT-1.lab@GigabitEthernet0/0/0/3]
+BOO-PE1-2        172.20.32.52    xr         enabled neighbors=4 [MQN-PE1-2.srv6ispcou@GigabitEthernet0/0/0/0, TOS-PE1-1.srv6ispcou@GigabitEthernet0/0/0/1, BOO-PE1-1.srv6ispcou@GigabitEthernet0/0/0/2, CE-UIT-2.lab@GigabitEthernet0/0/0/3]
+GLO-PE1-1        172.20.32.49    xr         enabled neighbors=4 [MQN-PE1-1.srv6ispcou@GigabitEthernet0/0/0/0, NAM-PE1-2.srv6ispcou@GigabitEthernet0/0/0/1, GLO-PE1-2.srv6ispcou@GigabitEthernet0/0/0/2, CE-HYDRO-SVA.lab@GigabitEthernet0/0/0/3]
+GLO-PE1-2        172.20.32.50    xr         enabled neighbors=3 [BOO-PE1-1.srv6ispcou@GigabitEthernet0/0/0/0, TOS-PE1-2.srv6ispcou@GigabitEthernet0/0/0/1, GLO-PE1-1.srv6ispcou@GigabitEthernet0/0/0/2]
+HAM-PE1-1        172.20.32.37    xr         enabled neighbors=5 [OSL-CORE1-P1.srv6isp@GigabitEthernet0/0/0/0, OSL-CORE2-P2.srv6isp@GigabitEthernet0/0/0/1, HAM-PE1-2.srv6ispcou@GigabitEthernet0/0/0/2, CE-GJOVIK-1.lab@GigabitEthernet0/0/0/3, +1 more]
+HAM-PE1-2        172.20.32.38    xr         enabled neighbors=5 [OSL-PE3-2.srv6ispcou@GigabitEthernet0/0/0/0, TRD-CORE1-P1.srv6isp@GigabitEthernet0/0/0/1, HAM-PE1-1.srv6ispcou@GigabitEthernet0/0/0/2, CE-GJOVIK-2.lab@GigabitEthernet0/0/0/3, +1 more]
+KRS-CORE1-P1     172.20.32.15    xr         enabled neighbors=6 [OSL-PE1-1.srv6ispcou@GigabitEthernet0/0/0/0, SVG-CORE1-P1.srv6isp@GigabitEthernet0/0/0/1, KRS-CORE1-P2.srv6isp@GigabitEthernet0/0/0/2, CE-HYDRO-TON.lab@GigabitEthernet0/0/0/3, +2 more]
+KRS-CORE1-P2     172.20.32.16    xr         enabled neighbors=4 [RJU-PE1-2.srv6ispcou@GigabitEthernet0/0/0/0, KRS-CORE1-P1.srv6isp@GigabitEthernet0/0/0/1, CE-UIA-2.lab@GigabitEthernet0/0/0/2, CE-UIS-2.lab@GigabitEthernet0/0/0/3]
+MQN-PE1-1        172.20.32.47    xr         enabled neighbors=4 [GLO-PE1-1.srv6ispcou@GigabitEthernet0/0/0/0, NAM-PE1-1.srv6ispcou@GigabitEthernet0/0/0/1, TOS-PE1-1.srv6ispcou@GigabitEthernet0/0/0/2, MQN-PE1-2.srv6ispcou@GigabitEthernet0/0/0/3]
+MQN-PE1-2        172.20.32.48    xr         enabled neighbors=3 [BOO-PE1-2.srv6ispcou@GigabitEthernet0/0/0/0, TRD-CORE1-P2.srv6isp@GigabitEthernet0/0/0/1, MQN-PE1-1.srv6ispcou@GigabitEthernet0/0/0/2]
+NAM-PE1-1        172.20.32.45    xr         enabled neighbors=4 [AES-PE1-2.srv6ispcou@GigabitEthernet0/0/0/0, MQN-PE1-1.srv6ispcou@GigabitEthernet0/0/0/1, TRD-CORE1-P1.srv6isp@GigabitEthernet0/0/0/2, NAM-PE1-2.srv6ispcou@GigabitEthernet0/0/0/3]
+NAM-PE1-2        172.20.32.46    xr         enabled neighbors=3 [BOO-PE1-1.srv6ispcou@GigabitEthernet0/0/0/0, GLO-PE1-1.srv6ispcou@GigabitEthernet0/0/0/1, NAM-PE1-1.srv6ispcou@GigabitEthernet0/0/0/2]
+OSL-CORE1-P1     172.20.32.11    xr         enabled neighbors=6 [HAM-PE1-1.srv6ispcou@GigabitEthernet0/0/0/0, OSL-CORE2-P1.srv6isp@GigabitEthernet0/0/0/1, OSL-PE3-2.srv6ispcou@GigabitEthernet0/0/0/2, OSL-CORE1-P2.srv6isp@GigabitEthernet0/0/0/3, +2 more]
+OSL-CORE1-P2     172.20.32.12    xr         enabled neighbors=6 [OSL-PE1-1.srv6ispcou@GigabitEthernet0/0/0/0, OSL-PE2-1.srv6ispcou@GigabitEthernet0/0/0/1, RJU-PE1-2.srv6ispcou@GigabitEthernet0/0/0/2, OSL-CORE1-P1.srv6isp@GigabitEthernet0/0/0/3, +2 more]
+OSL-CORE1-XR1    172.20.32.61    xr         enabled neighbors=0
+OSL-CORE2-P1     172.20.32.13    xr         enabled neighbors=5 [OSL-CORE1-P1.srv6isp@GigabitEthernet0/0/0/0, OSL-PE1-1.srv6ispcou@GigabitEthernet0/0/0/1, RJU-PE1-1.srv6ispcou@GigabitEthernet0/0/0/2, OSL-CORE2-P2.srv6isp@GigabitEthernet0/0/0/3, +1 more]
+OSL-CORE2-P2     172.20.32.14    xr         enabled neighbors=4 [HAM-PE1-1.srv6ispcou@GigabitEthernet0/0/0/0, OSL-PE3-1.srv6ispcou@GigabitEthernet0/0/0/1, OSL-CORE2-P1.srv6isp@GigabitEthernet0/0/0/2, CE-NGRID-OSL2.lab@GigabitEthernet0/0/0/3]
+OSL-PE1-1        172.20.32.31    xr         enabled neighbors=6 [KRS-CORE1-P1.srv6isp@GigabitEthernet0/0/0/0, OSL-CORE1-P2.srv6isp@GigabitEthernet0/0/0/1, OSL-CORE2-P1.srv6isp@GigabitEthernet0/0/0/2, OSL-PE1-2.srv6ispcou@GigabitEthernet0/0/0/3, +2 more]
+OSL-PE1-2        172.20.32.32    xr         enabled neighbors=5 [OSL-PE2-1.srv6ispcou@GigabitEthernet0/0/0/0, RJU-PE1-1.srv6ispcou@GigabitEthernet0/0/0/1, OSL-PE1-1.srv6ispcou@GigabitEthernet0/0/0/2, CE-NMBU-2.lab@GigabitEthernet0/0/0/3, +1 more]
+OSL-PE2-1        172.20.32.33    xr         enabled neighbors=5 [OSL-CORE1-P2.srv6isp@GigabitEthernet0/0/0/0, OSL-PE1-2.srv6ispcou@GigabitEthernet0/0/0/1, OSL-PE2-2.srv6ispcou@GigabitEthernet0/0/0/2, CE-NMBU-1.lab@GigabitEthernet0/0/0/3, +1 more]
+OSL-PE2-2        172.20.32.34    xr         enabled neighbors=4 [OSL-PE3-1.srv6ispcou@GigabitEthernet0/0/0/0, OSL-PE2-1.srv6ispcou@GigabitEthernet0/0/0/1, CE-NMBU-2.lab@GigabitEthernet0/0/0/2, CE-UIA-2.lab@GigabitEthernet0/0/0/3]
+OSL-PE3-1        172.20.32.35    xr         enabled neighbors=4 [OSL-CORE2-P2.srv6isp@GigabitEthernet0/0/0/0, OSL-PE2-2.srv6ispcou@GigabitEthernet0/0/0/1, OSL-PE3-2.srv6ispcou@GigabitEthernet0/0/0/2, CE-GJOVIK-1.lab@GigabitEthernet0/0/0/3]
+OSL-PE3-2        172.20.32.36    xr         enabled neighbors=4 [HAM-PE1-2.srv6ispcou@GigabitEthernet0/0/0/0, OSL-CORE1-P1.srv6isp@GigabitEthernet0/0/0/1, OSL-PE3-1.srv6ispcou@GigabitEthernet0/0/0/2, CE-GJOVIK-2.lab@GigabitEthernet0/0/0/3]
+RJU-PE1-1        172.20.32.39    xr         enabled neighbors=5 [BGO-PE1-1.srv6ispcou@GigabitEthernet0/0/0/0, OSL-CORE2-P1.srv6isp@GigabitEthernet0/0/0/1, OSL-PE1-2.srv6ispcou@GigabitEthernet0/0/0/2, RJU-PE1-2.srv6ispcou@GigabitEthernet0/0/0/3, +1 more]
+RJU-PE1-2        172.20.32.40    xr         enabled neighbors=4 [BGO-CORE1-P1.srv6isp@GigabitEthernet0/0/0/0, KRS-CORE1-P2.srv6isp@GigabitEthernet0/0/0/1, OSL-CORE1-P2.srv6isp@GigabitEthernet0/0/0/2, RJU-PE1-1.srv6ispcou@GigabitEthernet0/0/0/3]
+SVG-CORE1-P1     172.20.32.17    xr         enabled neighbors=6 [BGO-CORE1-P2.srv6isp@GigabitEthernet0/0/0/0, KRS-CORE1-P1.srv6isp@GigabitEthernet0/0/0/1, SVG-CORE1-P2.srv6isp@GigabitEthernet0/0/0/2, CE-HYDRO-KVI.lab@GigabitEthernet0/0/0/3, +2 more]
+SVG-CORE1-P2     172.20.32.18    xr         enabled neighbors=3 [BGO-PE1-2.srv6ispcou@GigabitEthernet0/0/0/0, SVG-CORE1-P1.srv6isp@GigabitEthernet0/0/0/1, CE-UIS-2.lab@GigabitEthernet0/0/0/2]
+TOS-PE1-1        172.20.32.53    xr         enabled neighbors=5 [BOO-PE1-2.srv6ispcou@GigabitEthernet0/0/0/0, MQN-PE1-1.srv6ispcou@GigabitEthernet0/0/0/1, TOS-PE1-2.srv6ispcou@GigabitEthernet0/0/0/2, CE-NGRID-ALT1.lab@GigabitEthernet0/0/0/3, +1 more]
+TOS-PE1-2        172.20.32.54    xr         enabled neighbors=3 [GLO-PE1-2.srv6ispcou@GigabitEthernet0/0/0/0, TOS-PE1-1.srv6ispcou@GigabitEthernet0/0/0/1, CE-UIT-2.lab@GigabitEthernet0/0/0/2]
+TRD-CORE1-P1     172.20.32.21    xr         enabled neighbors=8 [HAM-PE1-2.srv6ispcou@GigabitEthernet0/0/0/0, NAM-PE1-1.srv6ispcou@GigabitEthernet0/0/0/1, TRD-CORE1-P2.srv6isp@GigabitEthernet0/0/0/2, CE-NGRID-TRD1.lab@GigabitEthernet0/0/0/3, +4 more]
+TRD-CORE1-P2     172.20.32.22    xr         enabled neighbors=8 [AES-PE1-1.srv6ispcou@GigabitEthernet0/0/0/0, MQN-PE1-2.srv6ispcou@GigabitEthernet0/0/0/1, TRD-CORE1-P1.srv6isp@GigabitEthernet0/0/0/2, CE-NGRID-TRD1.lab@GigabitEthernet0/0/0/3, +4 more]
+OSL-CORE1-PC     172.20.32.250   linux      enabled neighbors=33 [OSL-CORE1-SW.lab@eth0, OSL-CORE1-XE1.example.com@eth0, CE-NTNU-1.lab@eth0, CE-STOLAV-1.lab@eth0, +29 more]
+SUMMARY total=71 enabled=71 failed=0
+
+=== REPRESENTATIVE TRANSCRIPTS ===
+########## OSL-CORE1-P1 (172.20.32.11) ##########
+=== show lldp neighbors ===
+Thu Dec 24 10:43:56.126 UTC
+Capability codes:
+	(R) Router, (B) Bridge, (T) Telephone, (C) DOCSIS Cable Device
+	(W) WLAN Access Point, (P) Repeater, (S) Station, (O) Other
+
+Device ID       Local Intf                      Hold-time  Capability      Port ID
+HAM-PE1-1.srv6ispcou GigabitEthernet0/0/0/0          120        R               GigabitEthernet0/0/0/0
+OSL-CORE2-P1.srv6isp GigabitEthernet0/0/0/1          120        R               GigabitEthernet0/0/0/0
+OSL-PE3-2.srv6ispcou GigabitEthernet0/0/0/2          120        R               GigabitEthernet0/0/0/1
+OSL-CORE1-P2.srv6isp GigabitEthernet0/0/0/3          120        R               GigabitEthernet0/0/0/3
+CE-NGRID-OSL1.lab GigabitEthernet0/0/0/4          120        R               Et0/1
+CE-UIO-1.lab    GigabitEthernet0/0/0/5          120        R               Et0/1
+
+Total entries displayed: 6
+=== show running-config lldp ===
+Thu Dec 24 10:43:56.776 UTC
+lldp
+!
+########## TRD-CORE1-P1 (172.20.32.21) ##########
+=== show lldp neighbors ===
+Thu Dec 24 10:44:00.818 UTC
+Capability codes:
+	(R) Router, (B) Bridge, (T) Telephone, (C) DOCSIS Cable Device
+	(W) WLAN Access Point, (P) Repeater, (S) Station, (O) Other
+
+Device ID       Local Intf                      Hold-time  Capability      Port ID
+HAM-PE1-2.srv6ispcou GigabitEthernet0/0/0/0          120        R               GigabitEthernet0/0/0/1
+NAM-PE1-1.srv6ispcou GigabitEthernet0/0/0/1          120        R               GigabitEthernet0/0/0/2
+TRD-CORE1-P2.srv6isp GigabitEthernet0/0/0/2          120        R               GigabitEthernet0/0/0/2
+CE-NGRID-TRD1.lab GigabitEthernet0/0/0/3          120        R               Et0/1
+CE-NGRID-TRD2.lab GigabitEthernet0/0/0/4          120        R               Et0/2
+CE-NTNU-1.lab   GigabitEthernet0/0/0/5          120        R               Et0/1
+CE-STOLAV-1.lab GigabitEthernet0/0/0/6          120        R               Et0/1
+CE-STOLAV-2.lab GigabitEthernet0/0/0/7          120        R               Et0/2
+
+Total entries displayed: 8
+########## OSL-CORE1-XR1 (172.20.32.61) ##########
+=== show lldp neighbors ===
+Thu Dec 24 10:44:32.429 UTC
+Capability codes:
+	(R) Router, (B) Bridge, (T) Telephone, (C) DOCSIS Cable Device
+	(W) WLAN Access Point, (P) Repeater, (S) Station, (O) Other
+
+Device ID       Local Intf                      Hold-time  Capability      Port ID
+
+Total entries displayed: 0
+=== show running-config lldp ===
+Thu Dec 24 10:44:36.747 UTC
+lldp
+!
+########## CE-NTNU-1 (172.20.32.101) ##########
+=== show lldp ===
+Global LLDP Information:
+    Status: ACTIVE
+    LLDP advertisements are sent every 30 seconds
+    LLDP hold time advertised is 120 seconds
+    LLDP interface reinitialisation delay is 2 seconds
+=== show lldp neighbors ===
+Capability codes:
+    (R) Router, (B) Bridge, (T) Telephone, (C) DOCSIS Cable Device
+    (W) WLAN Access Point, (P) Repeater, (S) Station, (O) Other
+
+Device ID           Local Intf     Hold-time  Capability      Port ID
+CE-GJOVIK-2.lab     Et0/0          120        R               Et0/0
+TRD-CORE1-P1.srv6ispEt0/1          120        R               GigabitEthernet0/0/0/5
+CE-NTNU-2.lab       Et0/0          120        R               Et0/0
+CE-HYDRO-KVI.lab    Et0/0          120        R               Et0/0
+OSL-CORE1-XE1.examplEt0/0          120        R               Gi1
+CE-STOLAV-1.lab     Et0/0          120        R               Et0/0
+CE-HYDRO-AUR.lab    Et0/0          120        R               Et0/0
+CE-STOLAV-2.lab     Et0/0          120        R               Et0/0
+CE-HYDRO-SVA.lab    Et0/0          120        R               Et0/0
+CE-UIA-1.lab        Et0/0          120        R               Et0/0
+CE-HYDRO-SIM.lab    Et0/0          120        R               Et0/0
+CE-UIA-2.lab        Et0/0          120        R               Et0/0
+CE-HYDRO-TON.lab    Et0/0          120        R               Et0/0
+HAM-PE1-1.srv6ispcouEt0/2          120        R               GigabitEthernet0/0/0/4
+CE-UIO-2.lab        Et0/0          120        R               Et0/0
+CE-NGRID-ALT1.lab   Et0/0          120        R               Et0/0
+CE-UIO-1.lab        Et0/0          120        R               Et0/0
+CE-NGRID-BGO1.lab   Et0/0          120        R               Et0/0
+CE-UIB-2.lab        Et0/0          120        R               Et0/0
+CE-NGRID-OSL1.lab   Et0/0          120        R               Et0/0
+CE-UIB-1.lab        Et0/0          120        R               Et0/0
+CE-NGRID-OSL2.lab   Et0/0          120        R               Et0/0
+CE-UIT-2.lab        Et0/0          120        R               Et0/0
+CE-NGRID-SUN1.lab   Et0/0          120        R               Et0/0
+CE-UIT-1.lab        Et0/0          120        R               Et0/0
+CE-NGRID-SVG1.lab   Et0/0          120        R               Et0/0
+CE-UIS-2.lab        Et0/0          120        R               Et0/0
+CE-NGRID-TRD1.lab   Et0/0          120        R               Et0/0
+OSL-CORE1-SW.lab    Et0/0          120        B,R             Et0/0
+CE-UIS-1.lab        Et0/0          120        R               Et0/0
+CE-NGRID-TRD2.lab   Et0/0          120        R               Et0/0
+CE-NMBU-1.lab       Et0/0          120        R               Et0/0
+CE-GJOVIK-1.lab     Et0/0          120        R               Et0/0
+CE-NMBU-2.lab       Et0/0          120        R               Et0/0
+OSL-CORE1-PC        Et0/0          120        R               bafe.0138.19eb
+
+Total entries displayed: 35
+########## OSL-CORE1-SW (172.20.32.251) ##########
+=== show lldp neighbors ===
+Capability codes:
+    (R) Router, (B) Bridge, (T) Telephone, (C) DOCSIS Cable Device
+    (W) WLAN Access Point, (P) Repeater, (S) Station, (O) Other
+
+Device ID           Local Intf     Hold-time  Capability      Port ID
+OSL-CORE1-PC        Et0/1          120        R               aac1.ab55.bb68
+OSL-CORE1-XE1.examplEt0/2          120        R               Gi2
+CE-GJOVIK-2.lab     Et0/0          120        R               Et0/0
+CE-NTNU-1.lab       Et0/0          120        R               Et0/0
+CE-NTNU-2.lab       Et0/0          120        R               Et0/0
+CE-HYDRO-KVI.lab    Et0/0          120        R               Et0/0
+OSL-CORE1-XE1.examplEt0/0          120        R               Gi1
+CE-STOLAV-1.lab     Et0/0          120        R               Et0/0
+CE-HYDRO-AUR.lab    Et0/0          120        R               Et0/0
+CE-STOLAV-2.lab     Et0/0          120        R               Et0/0
+CE-HYDRO-SVA.lab    Et0/0          120        R               Et0/0
+CE-UIA-1.lab        Et0/0          120        R               Et0/0
+CE-HYDRO-SIM.lab    Et0/0          120        R               Et0/0
+CE-UIA-2.lab        Et0/0          120        R               Et0/0
+CE-HYDRO-TON.lab    Et0/0          120        R               Et0/0
+CE-UIO-2.lab        Et0/0          120        R               Et0/0
+CE-NGRID-ALT1.lab   Et0/0          120        R               Et0/0
+CE-UIO-1.lab        Et0/0          120        R               Et0/0
+CE-NGRID-BGO1.lab   Et0/0          120        R               Et0/0
+CE-UIB-2.lab        Et0/0          120        R               Et0/0
+CE-NGRID-OSL1.lab   Et0/0          120        R               Et0/0
+CE-UIB-1.lab        Et0/0          120        R               Et0/0
+CE-NGRID-OSL2.lab   Et0/0          120        R               Et0/0
+CE-UIT-2.lab        Et0/0          120        R               Et0/0
+CE-NGRID-SUN1.lab   Et0/0          120        R               Et0/0
+CE-UIT-1.lab        Et0/0          120        R               Et0/0
+CE-NGRID-SVG1.lab   Et0/0          120        R               Et0/0
+CE-UIS-2.lab        Et0/0          120        R               Et0/0
+CE-NGRID-TRD1.lab   Et0/0          120        R               Et0/0
+CE-UIS-1.lab        Et0/0          120        R               Et0/0
+CE-NGRID-TRD2.lab   Et0/0          120        R               Et0/0
+CE-NMBU-1.lab       Et0/0          120        R               Et0/0
+CE-GJOVIK-1.lab     Et0/0          120        R               Et0/0
+CE-NMBU-2.lab       Et0/0          120        R               Et0/0
+OSL-CORE1-PC        Et0/0          120        R               bafe.0138.19eb
+
+Total entries displayed: 35
+########## OSL-CORE1-XE1 (172.20.32.60) ##########
+=== show lldp neighbors ===
+Capability codes:
+    (R) Router, (B) Bridge, (T) Telephone, (C) DOCSIS Cable Device
+    (W) WLAN Access Point, (P) Repeater, (S) Station, (O) Other
+
+Device ID           Local Intf     Hold-time  Capability      Port ID
+CE-GJOVIK-2.lab     Gi1            120        R               Et0/0
+CE-NTNU-1.lab       Gi1            120        R               Et0/0
+CE-NTNU-2.lab       Gi1            120        R               Et0/0
+CE-HYDRO-KVI.lab    Gi1            120        R               Et0/0
+CE-STOLAV-1.lab     Gi1            120        R               Et0/0
+CE-HYDRO-AUR.lab    Gi1            120        R               Et0/0
+CE-STOLAV-2.lab     Gi1            120        R               Et0/0
+CE-HYDRO-SVA.lab    Gi1            120        R               Et0/0
+CE-UIA-1.lab        Gi1            120        R               Et0/0
+CE-HYDRO-SIM.lab    Gi1            120        R               Et0/0
+CE-UIA-2.lab        Gi1            120        R               Et0/0
+CE-HYDRO-TON.lab    Gi1            120        R               Et0/0
+CE-UIO-2.lab        Gi1            120        R               Et0/0
+CE-NGRID-ALT1.lab   Gi1            120        R               Et0/0
+CE-UIO-1.lab        Gi1            120        R               Et0/0
+CE-NGRID-BGO1.lab   Gi1            120        R               Et0/0
+CE-UIB-2.lab        Gi1            120        R               Et0/0
+CE-NGRID-OSL1.lab   Gi1            120        R               Et0/0
+CE-UIB-1.lab        Gi1            120        R               Et0/0
+CE-NGRID-OSL2.lab   Gi1            120        R               Et0/0
+CE-UIT-2.lab        Gi1            120        R               Et0/0
+CE-NGRID-SUN1.lab   Gi1            120        R               Et0/0
+OSL-CORE1-SW.lab    Gi2            120        B,R             Et0/2
+CE-UIT-1.lab        Gi1            120        R               Et0/0
+CE-NGRID-SVG1.lab   Gi1            120        R               Et0/0
+CE-UIS-2.lab        Gi1            120        R               Et0/0
+CE-NGRID-TRD1.lab   Gi1            120        R               Et0/0
+OSL-CORE1-SW.lab    Gi1            120        B,R             Et0/0
+CE-UIS-1.lab        Gi1            120        R               Et0/0
+CE-NGRID-TRD2.lab   Gi1            120        R               Et0/0
+CE-NMBU-1.lab       Gi1            120        R               Et0/0
+CE-GJOVIK-1.lab     Gi1            120        R               Et0/0
+CE-NMBU-2.lab       Gi1            120        R               Et0/0
+OSL-CORE1-PC        Gi1            120        R               bafe.0138.19eb
+
+Total entries displayed: 34
+########## OSL-CORE1-PC (172.20.32.250) ##########
+=== lldpcli show neighbors (summary) ===
+LLDP neighbors:
+Interface:    eth0, via: LLDP, RID: 1, Time: 0 day, 00:10:15
+    SysName:      OSL-CORE1-SW.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 2, Time: 0 day, 00:10:06
+    SysName:      OSL-CORE1-XE1.example.com
+    PortID:       ifname Gi1
+Interface:    eth0, via: LLDP, RID: 3, Time: 0 day, 00:09:58
+    SysName:      CE-NTNU-1.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 4, Time: 0 day, 00:04:58
+    SysName:      CE-STOLAV-1.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 5, Time: 0 day, 00:04:58
+    SysName:      CE-NTNU-2.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 6, Time: 0 day, 00:04:57
+    SysName:      CE-STOLAV-2.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 7, Time: 0 day, 00:04:56
+    SysName:      CE-UIO-1.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 8, Time: 0 day, 00:04:55
+    SysName:      CE-UIO-2.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 9, Time: 0 day, 00:04:54
+    SysName:      CE-UIB-1.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 10, Time: 0 day, 00:04:54
+    SysName:      CE-UIB-2.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 11, Time: 0 day, 00:04:53
+    SysName:      CE-UIS-1.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 12, Time: 0 day, 00:04:52
+    SysName:      CE-UIS-2.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 13, Time: 0 day, 00:04:52
+    SysName:      CE-UIA-1.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 14, Time: 0 day, 00:04:51
+    SysName:      CE-NMBU-1.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 15, Time: 0 day, 00:04:51
+    SysName:      CE-UIA-2.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 16, Time: 0 day, 00:04:49
+    SysName:      CE-NMBU-2.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 17, Time: 0 day, 00:04:48
+    SysName:      CE-GJOVIK-1.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 18, Time: 0 day, 00:04:48
+    SysName:      CE-GJOVIK-2.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 19, Time: 0 day, 00:04:47
+    SysName:      CE-UIT-1.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 20, Time: 0 day, 00:04:47
+    SysName:      CE-UIT-2.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 21, Time: 0 day, 00:04:46
+    SysName:      CE-NGRID-OSL1.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 22, Time: 0 day, 00:04:45
+    SysName:      CE-NGRID-OSL2.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 23, Time: 0 day, 00:04:44
+    SysName:      CE-NGRID-TRD1.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 24, Time: 0 day, 00:04:43
+    SysName:      CE-NGRID-TRD2.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 25, Time: 0 day, 00:04:43
+    SysName:      CE-NGRID-BGO1.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 26, Time: 0 day, 00:04:41
+    SysName:      CE-NGRID-SUN1.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 27, Time: 0 day, 00:04:41
+    SysName:      CE-NGRID-SVG1.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 28, Time: 0 day, 00:04:41
+    SysName:      CE-NGRID-ALT1.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 29, Time: 0 day, 00:04:40
+    SysName:      CE-HYDRO-TON.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 30, Time: 0 day, 00:04:40
+    SysName:      CE-HYDRO-KVI.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 31, Time: 0 day, 00:04:37
+    SysName:      CE-HYDRO-AUR.lab
+    PortID:       ifname Et0/0
+Interface:    eth0, via: LLDP, RID: 32, Time: 0 day, 00:04:37
+    SysName:      CE-HYDRO-SVA.lab
+    PortID:       ifname Et0/0
+Interface:    eth1, via: LLDP, RID: 1, Time: 0 day, 00:10:14
+    SysName:      OSL-CORE1-SW.lab
+    PortID:       ifname Et0/1
+=== lldpcli show neighbors ports eth1 ===
+-------------------------------------------------------------------------------
+LLDP neighbors:
+-------------------------------------------------------------------------------
+Interface:    eth1, via: LLDP, RID: 1, Time: 0 day, 00:10:14
+  Chassis:     
+    ChassisID:    mac aa:bb:cc:00:35:00
+    SysName:      OSL-CORE1-SW.lab
+    SysDescr:     Cisco IOS Software [IOSXE], Linux Software (X86_64BI_LINUX_L2-ADVENTERPRISEK9-M), Version 17.15.1, RELEASE SOFTWARE (fc4)
+                  Technical Support: http://www.cisco.com/techsupport
+                  Copyright (c) 1986-2024 by Cisco Systems, Inc.
+                  Compiled Sun 11-Aug-24 22:06 by mc
+    MgmtIP:       172.20.32.251
+    MgmtIP:       3fff:172:20:32::10
+    Capability:   Bridge, on
+    Capability:   Router, on
+  Port:        
+    PortID:       ifname Et0/1
+    PortDescr:    OSL-CORE1-PC (jump host)
+    TTL:          120
+-------------------------------------------------------------------------------

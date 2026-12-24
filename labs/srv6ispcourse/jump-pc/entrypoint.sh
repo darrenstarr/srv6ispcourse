@@ -12,4 +12,7 @@ while [ ! -S /dev/log ] && [ "$i" -lt 50 ]; do
   sleep 0.1
   i=$((i + 1))
 done
+# Advertise LLDP on all interfaces (including the link to OSL-CORE1-SW).
+mkdir -p /run/lldpd
+/usr/sbin/lldpd || true
 exec /usr/sbin/sshd -D

@@ -136,6 +136,8 @@ def xrd_config(router: dict) -> str:
         " pass",
         "end-policy",
         "!",
+        "lldp",
+        "!",
     ]
 
     # SRv6 locator
@@ -326,6 +328,8 @@ def ce_config(ce: dict) -> str:
         f"  key-hash ssh-rsa {rsa_key_hash()}",
         " exit",
         "!",
+        "lldp run",
+        "!",
         # IOL L3 CEs have no TLS syslog support; no plaintext fallback (issue #2).
         "interface Loopback0",
         f" ip address {ce['loopback0']} 255.255.255.255",
@@ -369,6 +373,9 @@ def switch_config() -> str:
         " username cave",
         f"  key-hash ssh-rsa {rsa_key_hash()}",
         " exit",
+        "!",
+        "lldp run",
+        "!",
         *iol_tls_logging_lines(),
         "ip ssh version 2",
         "crypto key generate rsa modulus 2048",
@@ -427,6 +434,8 @@ def xe_config() -> str:
         "ip ssh version 2",
         "crypto key generate rsa modulus 2048",
         "ip scp server enable",
+        "!",
+        "lldp run",
         "!",
         *iol_tls_logging_lines(),
         "!",
@@ -521,6 +530,8 @@ def xrd_mdt_config() -> str:
         "logging hostnameprefix OSL-CORE1-XR1",
         "!",
         "domain name srv6ispcourse.local",
+        "!",
+        "lldp",
         "!",
         "end",
         "",
@@ -953,7 +964,7 @@ def main() -> None:
         RUN apt-get update && apt-get install -y --no-install-recommends \\
               openssh-server openssh-client sshpass sudo iproute2 iputils-ping \\
               tcpdump curl vim-tiny less procps ca-certificates python3 jq \\
-              netcat-openbsd rsyslog rsyslog-gnutls && rm -rf /var/lib/apt/lists/*
+              netcat-openbsd rsyslog rsyslog-gnutls lldpd && rm -rf /var/lib/apt/lists/*
         RUN useradd -m -u 1001 -s /bin/bash cave \\
             && echo 'cave:Minions12345' | chpasswd \\
             && echo 'cave ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/cave \\
@@ -1037,6 +1048,9 @@ def main() -> None:
           sleep 0.1
           i=$((i + 1))
         done
+        # Advertise LLDP on all interfaces (including the link to OSL-CORE1-SW).
+        mkdir -p /run/lldpd
+        /usr/sbin/lldpd || true
         exec /usr/sbin/sshd -D
         """
     )

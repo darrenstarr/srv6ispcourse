@@ -71,6 +71,7 @@ labs/srv6ispcourse/
   xrd-wrapper/                 Thin XRd image wrapper adding XR_BOOT_DELAY stagger
   scripts/verify_management.sh SSH password + key verification from the jump PC
   scripts/verify_network.sh    IS-IS / BGP / CE ping verification helper
+  scripts/verify_lldp.py       LLDP status/neighbour verification across all 71 nodes (XRd, IOL, XE1, jump PC)
   scripts/provision_syslog_ca.py  Import/confirm the Graylog lab CA on XRd routers, IOL-L2 switch and c8000v
   scripts/provision_snmpv3.py  Host-only SNMPv3 authPriv credential init and device provisioning (68 devices)
   scripts/provision_mdt_gnmi.py  Issue/import lab-CA server cert, enable secure gNMI if image supports gnxi

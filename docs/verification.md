@@ -356,3 +356,38 @@ memory. Jump PC gNMI to `OSL-CORE1-XR1` and `OSL-CORE1-P1` is blocked by the
 ACL while jump PC SSH to baseline XRds remains available for lab management.
 Evidence: `docs/evidence/mdt-gateway-all-xrd-verification.out`. After the redeploy the baseline stacks were restored: `provision_syslog_ca.py` `SUMMARY total=39 imported=39 skipped=0 failed=0` and `provision_snmpv3.py` `SUMMARY total=68 ok=68 failed=0`; Prometheus SNMP targets 68/68 up.
 
+## 14. LLDP enabled on all 71 lab nodes (2026-12-24)
+
+LLDP is now enabled on every lab node; no CDP configuration was found in the
+repository or devices. Generator (`tools/build_lab.py`) changes were
+regenerated into the lab configs:
+
+- **37 XRd routers** (36 P/PE + dedicated `OSL-CORE1-XR1`): global `lldp` in
+  every startup config (`configs/xrd/*.cfg`, `configs/xrd-mdt/OSL-CORE1-XR1.cfg`).
+- **31 IOL CEs, IOL-L2 switch `OSL-CORE1-SW`, c8000v `OSL-CORE1-XE1`**:
+  `lldp run` in startup configs (IOL CEs/switch `.partial`, XE `.cfg`).
+- **Debian jump PC `OSL-CORE1-PC`**: `lldpd` installed in the jump-pc image
+  (`srv6ispcourse/jump-pc:debian12` rebuilt with `lldpd`), entrypoint starts
+  `/usr/sbin/lldpd` before sshd (creates `/run/lldpd`). The running container
+  was also patched with `lldpd` and the updated entrypoint so it is active
+  immediately and survives a container restart.
+- Added read-only verification script
+  `labs/srv6ispcourse/scripts/verify_lldp.py` (queries every node over SSH and
+  `lldpcli` in the jump PC container): `SUMMARY total=71 enabled=71 failed=0`.
+- Verified data-link and host neighbours, e.g.:
+  - `OSL-CORE1-P1`: 6 LLDP neighbours on its 6 data interfaces (4 backbone +
+    `CE-NGRID-OSL1` + `CE-UIO-1`);
+  - `TRD-CORE1-P1`: 8 neighbours (4 backbone/pair + 4 CE attachments);
+  - `CE-NTNU-1`: `Status: ACTIVE`; sees `TRD-CORE1-P1` on `Et0/1`,
+    `HAM-PE1-1` on `Et0/2`, and management-network peers on its `Et0/0`
+    management port (the clab management network is one flat L2 bridge);
+  - `OSL-CORE1-SW`: sees `OSL-CORE1-PC` on `Et0/1`, `OSL-CORE1-XE1` on
+    `Et0/2` (plus mgmt-network peers on `Et0/0`);
+  - `OSL-CORE1-XE1`: active on Gi1/Gi2; `OSL-CORE1-PC` (`lldpcli`) sees the
+    switch on `eth1` and mgmt peers on `eth0`;
+  - `OSL-CORE1-XR1`: `lldp` configured/enabled (0 neighbours as the
+    dedicated management-only node).
+
+Evidence: `docs/evidence/lldp-verification.out` (all-node summary plus
+representative `show lldp neighbors` / `lldpcli` transcripts).
+

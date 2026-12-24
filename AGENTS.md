@@ -326,6 +326,30 @@ its own issue/project tooling (currently none).
 
 ## 8. Progress Log
 
+### 2026-12-24 — LLDP enabled on all 71 lab nodes (incl. Linux jump PC)
+- No CDP configuration/dependency was present in the repo or devices; LLDP
+  was disabled everywhere. Updated `tools/build_lab.py` and regenerated:
+  all 37 XRd startup configs (36 P/PE + XR1) carry global `lldp`; all 31 IOL
+  CEs, IOL-L2 switch `OSL-CORE1-SW` and c8000v `OSL-CORE1-XE1` carry
+  `lldp run`; jump-pc Dockerfile installs `lldpd` and entrypoint starts
+  `/usr/sbin/lldpd` (creating `/run/lldpd`) before sshd.
+- Synced updated lab files to bob and rebuilt `srv6ispcourse/jump-pc:debian12`
+  with `lldpd` (image `2062d094bc71`). Patched the running jump PC container
+  (`lldpd` installed, updated entrypoint copied, lldpd running). Applied LLDP
+  to the live lab without redeploy: 35 remaining XRd `lldp` committed, 30 CEs
+  `lldp run` + `write memory`, already-enabled CE-NTNU-1/switch/XE1 verified
+  and saved; 70 Cisco devices processed, 0 failed.
+- Added read-only `labs/srv6ispcourse/scripts/verify_lldp.py`: on bob
+  `SUMMARY total=71 enabled=71 failed=0`. Verified data-link neighbours (e.g.
+  OSL-CORE1-P1 6 data neighbours incl. CEs; TRD-CORE1-P1 8; CE-NTNU-1 sees
+  TRD-CORE1-P1/HAM-PE1-1 on Et0/1/2; switch sees PC Et0/1 and XE1 Et0/2;
+  jump PC `lldpcli` sees switch on eth1; XR1 enabled, 0 neighbours as
+  management-only). Note: management interfaces on the flat clab management
+  bridge see many peer LLDP entries, so neighbour counts include mgmt peers.
+- Evidence `docs/evidence/lldp-verification.out`; updated
+  `docs/verification.md` §14, `README.md`, `docs/course/07-lab-command-reference.md`.
+  Committed/pushed to `github.com/darrenstarr/srv6ispcourse`.
+
 ### 2026-12-23 — Course subject notes (IOS-XR / IPv6 / IS-IS / SRv6 / EVPN)
 - Added `docs/course/` with detailed subject-matter notes to feed the course
   outline: `README.md` (thesis, lab facts, session "course spine", teaching

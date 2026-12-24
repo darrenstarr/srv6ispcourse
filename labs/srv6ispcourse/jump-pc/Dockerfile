@@ -4,7 +4,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
       openssh-server openssh-client sshpass sudo iproute2 iputils-ping \
       tcpdump curl vim-tiny less procps ca-certificates python3 jq \
-      netcat-openbsd rsyslog rsyslog-gnutls && rm -rf /var/lib/apt/lists/*
+      netcat-openbsd rsyslog rsyslog-gnutls lldpd && rm -rf /var/lib/apt/lists/*
 RUN useradd -m -u 1001 -s /bin/bash cave \
     && echo 'cave:Minions12345' | chpasswd \
     && echo 'cave ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/cave \
